@@ -52,6 +52,7 @@ def raffle_overview(request, event_id):
     return render(request, "gestao/raffles/overview.html", {
         "event": event, "raffle": raffle, "saved_raffle": True, "checklist": checklist,
         "checklist_done": sum(1 for item in checklist if item[1]),
+        "next_step": next((item for item in checklist if not item[1]), None),
         "total_eligible": eligible.count(),
         "from_registrations": by_source.get("REGISTRATION", 0), "from_site": by_source.get("ONLINE", 0),
         "from_sellers": by_source.get("SELLER", 0), "from_paper": by_source.get("PAPER", 0),

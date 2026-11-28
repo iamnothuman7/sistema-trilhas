@@ -117,11 +117,25 @@ def _manage_form(request,event,raffle):
                   action="RAFFLE_CREATED" if creating else "RAFFLE_UPDATED",
                   entity_type="MotorcycleRaffle", entity_id=saved.pk,
                   diff={"fields": list(form.changed_data)}, request=request)
-        messages.success(request, "Configuração salva. Venda online de números extras ativada." if saved.purchase_available else "Configuração salva. Venda de números extras desativada ou em preparação.")
+        messages.success(request, "Salvo! A venda de números está aberta no site, na inscrição e com os vendedores." if saved.purchase_available else "Salvo! A venda de números continua fechada até completar os 4 passos.")
         return redirect("gestao:raffle_management", event_id=event.pk)
     interests = RaffleInterest.objects.filter(raffle=raffle).select_related("user") if not raffle._state.adding else RaffleInterest.objects.none()
     tickets=raffle.tickets.all() if not raffle._state.adding else None
+    future_draw = bool(raffle.draw_at and raffle.draw_at > timezone.now())
+    steps = [
+        {"n": 1, "anchor": "passo-premio", "title": "A moto (prêmio)", "done": bool(raffle.motorcycle_model and raffle.primary_image),
+         "hint": "Diga qual é a moto e envie a foto."},
+        {"n": 2, "anchor": "passo-preco", "title": "Preço dos números", "done": bool(raffle.quota_price_cents),
+         "hint": "Defina quanto custa cada número (e pacotes, se quiser)."},
+        {"n": 3, "anchor": "passo-regras", "title": "Regras, data e autorização",
+         "done": bool(raffle.rules_text.strip() and future_draw and raffle.authorization_reference.strip() and raffle.operation_review_confirmed),
+         "hint": "Regulamento, data do sorteio e número da autorização oficial."},
+        {"n": 4, "anchor": "passo-vendas", "title": "Abrir as vendas", "done": bool(raffle.is_public and raffle.purchase_available),
+         "hint": "Publique a página e ligue a venda pelo site."},
+    ]
     return render(request, "gestao/raffles/manage.html", {
+        "steps": steps, "steps_done": sum(1 for step in steps if step["done"]),
+        "sales_pending": raffle.sales_pending_requirements if not raffle._state.adding else [],
         "event": event, "raffle": raffle, "form": form,
         "saved_raffle": not raffle._state.adding,
         "interest_count": interests.count(), "interests_page": Paginator(interests, 20).get_page(request.GET.get("page")),

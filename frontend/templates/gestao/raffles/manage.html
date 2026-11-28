@@ -1,24 +1,63 @@
 {% extends 'gestao/base_gestao.html' %}{% load static %}
 {% block title %}Sorteio da moto | {{ event.title }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261028-audit">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261128-guiado">{% endblock %}
 {% block gestao_header %}Sorteio da moto{% endblock %}
 {% block content %}
-<header class="page-heading"><div><h1>Sorteio da moto</h1><p>Prêmios, preço, regras e abertura das vendas de {{ event.title }}.</p></div><a class="btn btn-secondary" href="{% url 'events:raffle' event.slug %}" target="_blank" rel="noopener"><i data-lucide="external-link" aria-hidden="true"></i>Ver página do sorteio</a></header>
+<header class="page-heading"><div><h1>Configurar o sorteio</h1><p>Preencha os 4 passos abaixo, na ordem. Você pode salvar a qualquer momento e continuar depois.</p></div><a class="btn btn-secondary" href="{% url 'events:raffle' event.slug %}" target="_blank" rel="noopener"><i data-lucide="external-link" aria-hidden="true"></i>Ver página do sorteio</a></header>
 {% include 'gestao/raffles/_tabs.html' with current='settings' %}
-<div class="raffle-workspace">
-<aside class="raffle-overview">
-<section class="card raffle-preview-card"><span class="badge badge-info">{% if raffle.is_public %}Apresentação pública{% else %}Rascunho{% endif %}</span><h2>{{ raffle.title }}</h2><p>{{ raffle.motorcycle_model|default:'Modelo a definir' }}</p>{% include 'events/_raffle_images.html' %}<p class="form-help">Prévia das imagens salvas. Envie suas fotos ou a arte já recortada no formulário ao lado.</p></section>
-<section class="card compact-panel"><h2>Como funciona</h2><ul class="raffle-help-list"><li>Cada inscrição paga recebe 1 número grátis (se ligado abaixo).</li><li>Números extras são vendidos pelo site, na inscrição e pelos vendedores, com o mesmo preço e os mesmos pacotes.</li><li>Todos os números são digitais e sequenciais. Nenhum número se repete.</li><li>Só números pagos concorrem. Cancelados e de teste ficam de fora.</li></ul></section>
-</aside>
-<form method="post" enctype="multipart/form-data" class="card raffle-settings">
+
+<section class="card raffle-guide" aria-label="Andamento da configuração">
+  <div class="raffle-guide-head">
+    <div><h2>{% if raffle.purchase_available %}Venda de números aberta{% elif steps_done == 4 %}Tudo pronto{% else %}{{ steps_done }} de 4 passos prontos{% endif %}</h2>
+    <p>{% if raffle.purchase_available %}Os números já podem ser comprados no site, na inscrição e com os vendedores.{% elif raffle.registration_tickets_enabled %}Mesmo com a venda fechada, cada inscrição paga já ganha 1 número grátis.{% else %}A venda de números ainda está fechada.{% endif %}</p></div>
+    <span class="badge {% if raffle.purchase_available %}badge-success{% else %}badge-warning{% endif %}">{% if raffle.purchase_available %}Vendendo{% else %}Venda fechada{% endif %}</span>
+  </div>
+  <ol class="raffle-guide-steps">
+    {% for step in steps %}<li class="{% if step.done %}is-done{% endif %}"><a href="#{{ step.anchor }}"><i data-lucide="{% if step.done %}check-circle-2{% else %}circle{% endif %}" aria-hidden="true"></i><span><strong>Passo {{ step.n }}. {{ step.title }}</strong><small>{% if step.done %}Pronto{% else %}{{ step.hint }}{% endif %}</small></span></a></li>{% endfor %}
+  </ol>
+  {% if sales_pending and not raffle.purchase_available %}<p class="raffle-guide-missing"><strong>Para abrir a venda falta:</strong> {{ sales_pending|join:', ' }}.</p>{% endif %}
+</section>
+
+<div class="raffle-workspace raffle-workspace--form-first">
+<form method="post" enctype="multipart/form-data" class="card raffle-settings" id="raffle-config-form">
 {% csrf_token %}
-{% if form.errors %}<div class="mg-form-errors" role="alert"><strong>Confira os campos abaixo.</strong>{{ form.non_field_errors }}</div>{% endif %}
-<details class="raffle-config-section" open><summary>1. Prêmios e imagens</summary><fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Prêmios e imagens</legend><p class="form-help">Envie fotos das motos ou artes sem fundo. As imagens aparecem inteiras.</p><div class="form-grid">{% for field in form %}{% if field.name == 'title' or field.name == 'motorcycle_model' or field.name == 'motorcycle_count' or field.name == 'description' or field.name == 'primary_image' or field.name == 'secondary_image' or field.name == 'image_style' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
-<details class="raffle-config-section" open><summary>2. Preço e pacotes</summary><fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Preço e pacotes</legend><p class="form-help">O mesmo preço vale para o site, a inscrição e os vendedores. O sistema sempre cobra a combinação mais barata.</p><div class="form-grid">{% for field in form %}{% if field.name == 'quota_price' or field.name == 'packages_text' or field.name == 'registration_tickets_enabled' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
-<details class="raffle-config-section" open><summary>3. Regulamento, data e autorização</summary><fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Regulamento, data e autorização</legend><p class="form-help">Sem regulamento, data futura e número da autorização, nenhuma venda abre.</p><div class="form-grid">{% for field in form %}{% if field.name == 'draw_at' or field.name == 'rules_text' or field.name == 'authorization_reference' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
-<details class="raffle-config-section" {% if form.errors %}open{% endif %}><summary>4. Venda pelo site</summary><fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Venda pelo site</legend><p class="form-help">Venda com Pix pelo Mercado Pago, na página do sorteio e no formulário de inscrição.</p><div class="form-grid">{% for field in form %}{% if field.name == 'quota_quantity' or field.name == 'provider_review_reference' or field.name == 'operation_review_confirmed' or field.name == 'online_sales_enabled' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
-<details class="raffle-config-section" {% if form.errors %}open{% endif %}><summary>5. Publicação</summary><fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Publicação</legend><div class="form-grid">{% for field in form %}{% if field.name == 'is_public' or field.name == 'interest_enabled' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
-<div class="mg-form-actions"><button type="submit" class="btn btn-primary"><i data-lucide="check" aria-hidden="true"></i>Salvar configuração</button></div>
-</form></div>
-<section class="card mg-space-top"><div class="card-header"><div><h2>Interesses registrados</h2><p>{{ interest_count }} registro{{ interest_count|pluralize }}. Não representam cotas compradas ou reservadas.</p></div></div><div class="table-responsive"><table class="table"><thead><tr><th>Participante</th><th>E-mail</th><th>Data</th></tr></thead><tbody>{% for interest in interests_page %}<tr><td>{{ interest.user.full_name|default:'Participante' }}</td><td>{{ interest.user.email }}</td><td>{{ interest.created_at|date:'d/m/Y H:i' }}</td></tr>{% empty %}<tr><td colspan="3" class="mg-table-empty">Nenhum interesse registrado.</td></tr>{% endfor %}</tbody></table></div>{% if interests_page.has_other_pages %}<nav class="mg-pagination" aria-label="Páginas de interesses"><span>Página {{ interests_page.number }} de {{ interests_page.paginator.num_pages }}</span><div class="page-actions">{% if interests_page.has_previous %}<a class="btn btn-secondary" href="?page={{ interests_page.previous_page_number }}">Anterior</a>{% endif %}{% if interests_page.has_next %}<a class="btn btn-secondary" href="?page={{ interests_page.next_page_number }}">Próxima</a>{% endif %}</div></nav>{% endif %}</section>
+{% if form.errors %}<div class="mg-form-errors" role="alert"><strong>Confira os campos marcados abaixo.</strong>{{ form.non_field_errors }}</div>{% endif %}
+
+<details class="raffle-config-section" id="passo-premio" {% if not steps.0.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">1</span> A moto (prêmio) {% if steps.0.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>
+<fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">A moto (prêmio)</legend><p class="form-help">O que será sorteado. As fotos aparecem na página do sorteio.</p>
+<div class="form-grid">{% for field in form %}{% if field.name == 'title' or field.name == 'motorcycle_model' or field.name == 'motorcycle_count' or field.name == 'description' or field.name == 'primary_image' or field.name == 'secondary_image' or field.name == 'image_style' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
+
+<details class="raffle-config-section" id="passo-preco" {% if not steps.1.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">2</span> Preço dos números {% if steps.1.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>
+<fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Preço dos números</legend><p class="form-help">O mesmo preço vale no site, na inscrição e com os vendedores.</p>
+<div class="form-grid">{% for field in form %}{% if field.name == 'quota_price' or field.name == 'packages_text' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div>
+<div class="raffle-price-preview" id="raffle-price-preview" hidden><h3>Quanto o comprador vai pagar</h3><ul></ul><p class="form-help">Prévia calculada com os valores digitados acima. Salve para valer.</p></div>
+</fieldset></details>
+
+<details class="raffle-config-section" id="passo-regras" {% if not steps.2.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">3</span> Regras, data e autorização {% if steps.2.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>
+<fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Regras, data e autorização</legend><p class="form-help">Sem estes dados a venda de números não abre. Isso protege a organização e quem compra.</p>
+<div class="form-grid">{% for field in form %}{% if field.name == 'draw_at' or field.name == 'authorization_reference' or field.name == 'rules_text' or field.name == 'operation_review_confirmed' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
+
+<details class="raffle-config-section" id="passo-vendas" {% if not steps.3.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">4</span> Abrir as vendas {% if steps.3.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>
+<fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Abrir as vendas</legend>
+<div class="form-grid">{% for field in form %}{% if field.name == 'registration_tickets_enabled' or field.name == 'is_public' or field.name == 'quota_quantity' or field.name == 'online_sales_enabled' or field.name == 'interest_enabled' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div>
+<details class="raffle-more"><summary>Mais opções</summary><div class="form-grid">{% for field in form %}{% if field.name == 'provider_review_reference' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></details>
+</fieldset></details>
+
+<div class="mg-form-actions"><button type="submit" class="btn btn-primary"><i data-lucide="check" aria-hidden="true"></i>Salvar</button></div>
+</form>
+
+<aside class="raffle-overview">
+<section class="card compact-panel"><h2>Como o sorteio funciona</h2><ul class="raffle-help-list">
+<li><strong>Número grátis:</strong> cada inscrição paga ganha 1 número automaticamente.</li>
+<li><strong>Números extras:</strong> qualquer pessoa pode comprar mais números pelo site, na inscrição ou com um vendedor.</li>
+<li><strong>Números em sequência:</strong> 1, 2, 3… Nenhum número se repete.</li>
+<li><strong>Só concorre número pago.</strong> Cancelados e devolvidos ficam de fora.</li>
+<li><strong>No dia:</strong> a aba "Dia do sorteio" mostra a lista de números concorrendo e registra os ganhadores.</li>
+</ul></section>
+<section class="card raffle-preview-card"><span class="badge badge-info">{% if raffle.is_public %}Página visível no site{% else %}Página ainda escondida{% endif %}</span><h2>{{ raffle.title }}</h2><p>{{ raffle.motorcycle_model|default:'Moto ainda não informada' }}</p>{% include 'events/_raffle_images.html' %}</section>
+</aside>
+</div>
+
+{% if interest_count %}<section class="card mg-space-top"><div class="card-header"><div><h2>Pessoas interessadas</h2><p>{{ interest_count }} pessoa{{ interest_count|pluralize }} avisou que quer participar. Isso não é compra nem reserva de número.</p></div></div><div class="table-responsive"><table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>Data</th></tr></thead><tbody>{% for interest in interests_page %}<tr><td>{{ interest.user.full_name|default:'Participante' }}</td><td>{{ interest.user.email }}</td><td>{{ interest.created_at|date:'d/m/Y H:i' }}</td></tr>{% endfor %}</tbody></table></div>{% if interests_page.has_other_pages %}<nav class="mg-pagination" aria-label="Páginas de interessados"><span>Página {{ interests_page.number }} de {{ interests_page.paginator.num_pages }}</span><div class="page-actions">{% if interests_page.has_previous %}<a class="btn btn-secondary" href="?page={{ interests_page.previous_page_number }}">Anterior</a>{% endif %}{% if interests_page.has_next %}<a class="btn btn-secondary" href="?page={{ interests_page.next_page_number }}">Próxima</a>{% endif %}</div></nav>{% endif %}</section>{% endif %}
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/raffle-config.js' %}?v=20261128" defer></script>{% endblock %}

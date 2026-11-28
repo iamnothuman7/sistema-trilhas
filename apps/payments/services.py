@@ -326,6 +326,11 @@ def _activate_registrations(order):
     from apps.events.models import Event
     Event.objects.select_for_update().get(pk=order.event_id)
     next_number = (Registration.objects.filter(event_id=order.event_id).aggregate(n=Max("registration_number"))["n"] or 0) + 1
+    # A conta do comprador nasce aqui (sem senha, com origem na compra) ANTES do vínculo por e-mail abaixo.
+    # Se o vínculo criasse a conta primeiro, a compra não reconheceria a conta como sua e o comprador
+    # ficaria sem o primeiro acesso (definir senha) e sem cair no editor do story.
+    from apps.identity.onboarding import provision_buyer_account
+    provision_buyer_account(order)
     # Payment never implies legal acceptance. The participant completes that separately.
     for reg in Registration.objects.select_for_update(of=("self",)).filter(source_order_line__order=order).select_related("source_order_line__product"):
         reg.commercial_state = CommercialState.ACTIVE

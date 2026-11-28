@@ -1,11 +1,20 @@
 {% extends 'gestao/base_gestao.html' %}{% load static trilhas_ui %}
 {% block title %}Sorteio da moto | {{ event.title }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261125">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261128-guiado">{% endblock %}
 {% block gestao_header %}Sorteio da moto{% endblock %}
 {% block content %}
 <header class="page-heading"><div><h1>{{ raffle.title }}</h1><p>{{ raffle.motorcycle_count }} moto{{ raffle.motorcycle_count|pluralize }}{% if raffle.motorcycle_model %}: {{ raffle.motorcycle_model }}{% endif %} · {% if raffle.draw_at %}sorteio em {{ raffle.draw_at|date:'d/m/Y \à\s H:i' }}{% else %}data a definir{% endif %}</p></div>
 <a class="btn btn-secondary" href="{% url 'events:raffle' event.slug %}" target="_blank" rel="noopener"><i data-lucide="external-link" aria-hidden="true"></i>Ver página pública</a></header>
 {% include 'gestao/raffles/_tabs.html' with current='overview' %}
+
+{% if not raffle.result %}<section class="card raffle-guide">
+{% if next_step %}<div class="raffle-guide-head"><div><h2>Próximo passo: {{ next_step.0 }}</h2><p>{{ next_step.2 }} {% if raffle.registration_tickets_enabled %}Enquanto isso, cada inscrição paga já ganha 1 número grátis.{% endif %}</p></div>
+<a class="btn btn-primary" href="{% url 'gestao:raffle_management' event.id %}"><i data-lucide="arrow-right" aria-hidden="true"></i>Continuar configuração</a></div>
+{% elif site_open %}<div class="raffle-guide-head"><div><h2>Tudo certo: a venda está aberta</h2><p>Agora é cadastrar os vendedores e acompanhar as vendas. No dia, use a aba "Dia do sorteio".</p></div>
+<a class="btn btn-primary" href="{% url 'gestao:raffle_sellers' event.id %}"><i data-lucide="users" aria-hidden="true"></i>Vendedores</a></div>
+{% else %}<div class="raffle-guide-head"><div><h2>Falta só abrir a venda</h2><p>Em Configurar, passo 4, marque "Abrir a venda de números pelo site".{% if site_pending %} Pendente: {{ site_pending|join:', ' }}.{% endif %}</p></div>
+<a class="btn btn-primary" href="{% url 'gestao:raffle_management' event.id %}#passo-vendas"><i data-lucide="arrow-right" aria-hidden="true"></i>Abrir venda</a></div>{% endif %}
+</section>{% endif %}
 
 {% if raffle.result %}
 <section class="card mg-section-gap"><h2 class="section-title">Sorteio realizado</h2><p>Resultado registrado em {{ raffle.result.recorded_at|date:'d/m/Y H:i' }}.</p>
@@ -22,7 +31,7 @@
 {% if from_paper %}<p class="form-help">Também concorrem {{ from_paper }} bilhete(s) em papel registrados antes da mudança para venda só digital.</p>{% endif %}
 
 <div class="raffle-overview-grid">
-<section class="card"><div class="card-header"><div><h2>Preparação</h2><p>{{ checklist_done }} de {{ checklist|length }} itens prontos.</p></div><a class="btn btn-secondary btn-sm" href="{% url 'gestao:raffle_management' event.id %}">Abrir configuração</a></div>
+<section class="card"><div class="card-header"><div><h2>O que já está pronto</h2><p>{{ checklist_done }} de {{ checklist|length }} itens prontos.</p></div><a class="btn btn-secondary btn-sm" href="{% url 'gestao:raffle_management' event.id %}">Configurar</a></div>
 <ul class="raffle-checklist">{% for label, done, hint in checklist %}<li class="{% if done %}is-done{% endif %}"><i data-lucide="{% if done %}check-circle-2{% else %}circle{% endif %}" aria-hidden="true"></i><div><strong>{{ label }}</strong>{% if not done %}<small>{{ hint }}</small>{% endif %}</div></li>{% endfor %}</ul></section>
 
 <section class="card"><h2>Onde os números são vendidos</h2>
@@ -36,7 +45,7 @@
 </div>
 
 <section class="card mg-space-top"><h2>Passo a passo</h2><ol class="raffle-steps-list">
-<li><strong>Configuração:</strong> motos, fotos, preço, pacotes, regulamento, data e autorização. Depois publique a página.</li>
+<li><strong>Configurar:</strong> moto, preço, regulamento, data e autorização. Depois mostre a página e abra a venda.</li>
 <li><strong>Vendedores:</strong> cadastre quem vai vender. Cada venda gera os números na hora e o sistema monta a mensagem de WhatsApp para o comprador.</li>
 <li><strong>Repasses:</strong> quando o vendedor entregar o dinheiro, registre o repasse. Só então o valor entra no caixa do evento.</li>
 <li><strong>Dia do sorteio:</strong> baixe a lista de números concorrendo, faça o sorteio e registre os ganhadores.</li>

@@ -57,6 +57,28 @@ class MotorcycleRaffleForm(forms.ModelForm):
         self.fields['provider_review_reference'].help_text='Opcional. Anote aqui, se quiser, algum contato ou atendimento com o Mercado Pago. Não trava a venda.'
         self.fields['operation_review_confirmed'].label='Conferi o número da autorização e as regras do sorteio'
         self.fields['registration_tickets_enabled'].help_text='Cada inscrição paga recebe 1 número grátis automaticamente.'
+        plain = {
+            'title': ('Nome do sorteio', 'Aparece no topo da página pública. Ex.: Sorteio de 2 motos do 3º Trilhão.'),
+            'motorcycle_model': ('Qual é a moto', 'Marca, modelo e ano. Se forem 2 motos, escreva as duas. Ex.: MXF 270 e MXF Ferinha 49cc.'),
+            'motorcycle_count': ('Quantas motos serão sorteadas', 'Cada moto é um prêmio. Com 2 motos, o sistema sorteia 2 ganhadores.'),
+            'description': ('Texto de apresentação', 'Opcional. Uma ou duas frases chamando para participar.'),
+            'image_style': ('Tipo de imagem', 'Escolha "Arte sem fundo" se a foto já veio recortada (PNG). Se for foto normal, escolha "Fotografia".'),
+            'quota_price': ('Preço de 1 número (R$)', 'Valor de um número avulso. Ex.: 20,00.'),
+            'packages_text': ('Pacotes com desconto (opcional)', 'Ex.: 5 números por R$ 80,00. O sistema sempre cobra o jeito mais barato para o comprador.'),
+            'draw_at': ('Data e hora do sorteio', 'Precisa ser uma data futura para a venda abrir.'),
+            'rules_text': ('Regulamento do sorteio', 'Como funciona, quem pode participar, como o ganhador será avisado e o prazo para retirar o prêmio.'),
+            'authorization_reference': ('Número da autorização oficial', 'Sorteio com venda de números precisa de autorização do governo (SPA/Ministério da Fazenda). Digite o número do processo ou certificado.'),
+            'operation_review_confirmed': ('Confirmo que conferi o número da autorização e o regulamento', ''),
+            'registration_tickets_enabled': ('Dar 1 número grátis para cada inscrição paga', 'Funciona mesmo com a venda de números fechada.'),
+            'quota_quantity': ('Quantos números podem ser vendidos pelo site', 'Limite total da venda online. O número grátis da inscrição e as vendas dos vendedores não contam aqui.'),
+            'online_sales_enabled': ('Abrir a venda de números pelo site', 'O comprador paga com Pix ou cartão pelo Mercado Pago, na página do sorteio e na inscrição. Só abre com os passos 2 e 3 completos.'),
+            'is_public': ('Mostrar a página do sorteio no site', 'Deixa a página visível para todos. Sozinho, não abre a venda.'),
+            'interest_enabled': ('Deixar as pessoas avisarem que têm interesse', 'Útil antes de abrir a venda. Não reserva número nem cobra nada.'),
+        }
+        for name, (label, help_text) in plain.items():
+            if name in self.fields:
+                self.fields[name].label = label
+                self.fields[name].help_text = help_text
         from .raffle_sales import format_packages
         self.initial.setdefault('packages_text', format_packages(self.instance.package_prices or []))
         if self.instance.quota_price_cents is not None:

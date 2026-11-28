@@ -222,6 +222,9 @@ def reset_test_registrations(*, event=None, dry_run=False, performed_by=None):
 
     # 15. Reset Capacity Resources
     resource_qs.update(committed_count=0, reserved_count=0)
+    # Contador de vendidos dos lotes (sem inscrições, não há vendidos).
+    from apps.catalog.models import Lot
+    Lot.objects.filter(event=event).update(current_sold=0)
 
     # 16. Audit Log
     log_audit(
