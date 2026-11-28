@@ -36,8 +36,11 @@ class ArtworkJourneyTests(TestCase):
         response = self.client.get(reverse("checkout:order_result", args=[order.pk]), follow=True)
         self.assertEqual(response.redirect_chain, [(url, 302)])
         self.assertContains(response, "Pagamento confirmado. Você está dentro!")
-        self.assertContains(response, 'data-art-format="story"')
-        self.assertContains(response, 'data-art-format="feed"')
+        # Feed desativado por enquanto: só a arte "Piloto confirmado" no formato Story.
+        self.assertNotContains(response, 'data-art-format="feed"')
+        self.assertContains(response, "piloto-confirmado-story-2027-v7")
+        self.assertContains(response, 'id="city-name-input"')
+        self.assertContains(response, f'data-city="{reg.person.city} - {reg.person.state}"')
         self.assertContains(response, reverse("minha_conta:registration_pdf", args=[reg.pk]))
         self.assertEqual(response.context["selected_registration"], reg)
         self.assertContains(response, reverse("minha_conta:registration_detail", args=[reg.pk]) + "#participante")

@@ -50,12 +50,12 @@ class MotorcycleRaffleForm(forms.ModelForm):
         self.fields['quota_quantity'].label='Limite de números vendidos online'
         self.fields['quota_quantity'].help_text='Quantos números o site e a inscrição podem vender. O número grátis da inscrição e as vendas dos vendedores não entram neste limite.'
         self.fields['online_sales_enabled'].label='Abrir venda pelo site e na inscrição'
-        self.fields['online_sales_enabled'].help_text='Só abre com preço, limite, data, regulamento, autorização e conferência do Mercado Pago preenchidos.'
+        self.fields['online_sales_enabled'].help_text='Só abre com preço, limite, data, regulamento e número da autorização preenchidos e conferidos.'
         self.fields['authorization_reference'].label='Número da autorização do sorteio'
         self.fields['authorization_reference'].help_text='Sorteio com venda de números precisa de autorização oficial. Informe o número do processo ou certificado. Sem ele, a venda (site e vendedores) não abre.'
-        self.fields['provider_review_reference'].label='Protocolo de aprovação no Mercado Pago'
-        self.fields['provider_review_reference'].help_text='Confirmação do Mercado Pago de que aceita receber pagamentos deste sorteio.'
-        self.fields['operation_review_confirmed'].label='Conferi a autorização e a aprovação do Mercado Pago'
+        self.fields['provider_review_reference'].label='Observação sobre o Mercado Pago (opcional)'
+        self.fields['provider_review_reference'].help_text='Opcional. Anote aqui, se quiser, algum contato ou atendimento com o Mercado Pago. Não trava a venda.'
+        self.fields['operation_review_confirmed'].label='Conferi o número da autorização e as regras do sorteio'
         self.fields['registration_tickets_enabled'].help_text='Cada inscrição paga recebe 1 número grátis automaticamente.'
         from .raffle_sales import format_packages
         self.initial.setdefault('packages_text', format_packages(self.instance.package_prices or []))
@@ -105,9 +105,9 @@ class MotorcycleRaffleForm(forms.ModelForm):
             if resource and quantity<resource.reserved_count+resource.committed_count:
                 self.add_error('quota_quantity','O limite não pode ficar abaixo dos números já pagos ou reservados.')
         if data.get('online_sales_enabled'):
-            required=['quota_price','quota_quantity','draw_at','rules_text','authorization_reference','provider_review_reference','operation_review_confirmed','is_public']
+            required=['quota_price','quota_quantity','draw_at','rules_text','authorization_reference','operation_review_confirmed','is_public']
             if any(not data.get(name) for name in required):
-                self.add_error('online_sales_enabled','Complete preço, limite, data, regulamento, referências e a conferência antes de ativar.')
+                self.add_error('online_sales_enabled','Complete preço, limite, data, regulamento, número da autorização e a conferência antes de ativar.')
             from django.utils import timezone
             if data.get('draw_at') and data['draw_at']<=timezone.now():self.add_error('draw_at','A data do sorteio precisa estar no futuro para abrir vendas.')
         return data

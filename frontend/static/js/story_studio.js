@@ -24,6 +24,7 @@
     const downloadLabel = element('download-label');
     const pilotNameInput = element('pilot-name-input');
     const teamNameInput = element('team-name-input');
+    const cityNameInput = element('city-name-input');
     const registrationSelect = element('story-registration');
     const subjectSelect = element('artwork-subject');
     const centerButton = element('center-photo-button');
@@ -33,6 +34,7 @@
 
     const WIDTH = 1080;
     let activeFormat = (canvas.dataset.format || studio?.dataset.format) === 'feed' ? 'feed' : 'story';
+    const feedDisabled = () => activeVersion?.feed_enabled === false;
     let HEIGHT = activeFormat === 'feed' ? 1350 : 1920;
     const formatButtons = previewOnly ? [] : [...document.querySelectorAll('[data-art-format]')];
     const versionsEl = document.getElementById(previewOnly ? 'frame-catalog-version' : 'event-versions');
@@ -58,11 +60,13 @@
       }
     };
 
+    if (feedDisabled()) activeFormat = 'story';
     let activeLayout = activeFormat === 'feed' ? activeVersion.feed_layout : activeVersion.layout;
     let PHOTO = { ...activeLayout.photo };
     let CUT = activeLayout.cut || (activeFormat === 'feed' ? 22 : 25);
     let PILOT_BOX = activeLayout.pilot_box;
     let TEAM_BOX = activeLayout.team_box;
+    let CITY_BOX = activeLayout.city_box;
 
     const imageCache = new Map();
     let editionOverlay = null;
@@ -81,6 +85,7 @@
       framingTouched: false,
       pilotName: pilotNameInput?.value.trim() || (registrationSelect?.selectedOptions[0]?.dataset.name || ''),
       teamName: teamNameInput?.value.trim() || (registrationSelect?.selectedOptions[0]?.dataset.team || ''),
+      cityName: cityNameInput?.value.trim() || (registrationSelect?.selectedOptions[0]?.dataset.city || ''),
       zoom: 1,
       offsetX: 0,
       offsetY: 0,
@@ -124,6 +129,7 @@
       });
 
       if (teamNameInput) teamNameInput.disabled = state.exporting;
+      if (cityNameInput) cityNameInput.disabled = state.exporting;
       if (pilotNameInput) pilotNameInput.disabled = state.exporting;
       if (subjectSelect) subjectSelect.disabled = isBusy;
       if (centerButton) centerButton.disabled = isBusy;
@@ -326,6 +332,12 @@
       if (teamName && TEAM_BOX) {
         drawBoxText(context, teamName, TEAM_BOX.x, TEAM_BOX.y, TEAM_BOX.max_width, TEAM_BOX.font_size);
       }
+
+      // 6. City in CIDADE: box (only on artworks that have this field)
+      const cityName = (previewOnly ? 'TIANGUÁ - CE' : (state.cityName || '')).trim().toUpperCase();
+      if (cityName && CITY_BOX) {
+        drawBoxText(context, cityName, CITY_BOX.x, CITY_BOX.y, CITY_BOX.max_width, CITY_BOX.font_size);
+      }
     }
 
     function scheduleRender() {
@@ -504,6 +516,7 @@
       CUT = activeLayout.cut || (activeFormat === 'feed' ? 22 : 25);
       PILOT_BOX = activeLayout.pilot_box;
       TEAM_BOX = activeLayout.team_box;
+      CITY_BOX = activeLayout.city_box;
       HEIGHT = activeFormat === 'feed' ? 1350 : 1920;
       canvas.width = WIDTH;
       canvas.height = HEIGHT;
@@ -571,6 +584,11 @@
       scheduleRender();
     });
 
+    cityNameInput?.addEventListener('input', () => {
+      state.cityName = cityNameInput.value.trim();
+      scheduleRender();
+    });
+
     subjectSelect?.addEventListener('change', () => {
       const field = document.getElementById('pilot-name-field');
       if (field) field.hidden = isTeamArtwork();
@@ -594,6 +612,7 @@
       const option = registrationSelect.selectedOptions[0];
       if (pilotNameInput) pilotNameInput.value = state.pilotName = option?.dataset.name || '';
       if (teamNameInput) teamNameInput.value = state.teamName = option?.dataset.team || '';
+      if (cityNameInput) cityNameInput.value = state.cityName = option?.dataset.city || '';
       scheduleRender();
       if (rememberPhoto) rememberPhoto.checked = false;
       restorePhoto();
@@ -623,6 +642,7 @@
     formatButtons.forEach(button => button.addEventListener('click', () => {
       const format = button.dataset.artFormat;
       if (state.exporting || !['story', 'feed'].includes(format) || format === activeFormat) return;
+      if (format === 'feed' && activeVersion.feed_enabled === false) return;
       saveFraming();
       activeFormat = format;
       applyFormatLayout();
@@ -673,7 +693,7 @@
         } else {
           downloadBlob(blob, filename);
         }
-        announce(`${activeFormat === 'feed' ? 'Feed' : 'Story'} baixado! Você também pode alternar o formato e baixar o outro.`);
+        announce(`${activeFormat === 'feed' ? 'Feed' : 'Story'} baixado! ${feedDisabled() ? '' : 'Você também pode alternar o formato e baixar o outro.'}`);
       } catch (error) {
         announce(error.message || 'Não foi possível baixar agora. Tente novamente.', true);
       } finally {

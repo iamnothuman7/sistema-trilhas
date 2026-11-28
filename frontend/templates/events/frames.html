@@ -1,8 +1,8 @@
 {% extends studio_base_template|default:"base.html" %}
 {% load static %}
-{% block title %}Crie seu story e feed | {{ event.title }} | Equipe Morcego{% endblock %}
+{% block title %}Crie seu story de piloto confirmado | {{ event.title }} | Equipe Morcego{% endblock %}
 {% block extra_head %}
-<meta name="description" content="Crie seu story e feed de {{ event.title }} com a moldura oficial desta edição.">
+<meta name="description" content="Crie seu story de piloto confirmado de {{ event.title }} com a moldura oficial desta edição.">
 {% include "events/_social_metadata.html" %}
 <style>
 .story-studio{max-width:1200px;margin:0 auto;padding:clamp(40px,6vw,72px) 24px 80px;font-family:'Poppins',sans-serif;color:var(--text-main,#202221);font-size:16px;line-height:1.7}
@@ -61,7 +61,7 @@
 {% block content %}
 {{ event_versions|json_script:"event-versions" }}
 <div class="story-studio" data-version="{{ selected_version.id }}" data-format="{{ selected_format|default:'story' }}">
-  {% if internal_editor %}<a class="public-back" href="{% url 'gestao:frames' event.id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar às molduras</a><section class="studio-panel"><h2>Crie a arte do piloto ou da equipe</h2><p>Adicione a foto, personalize os nomes e ajuste o enquadramento. Baixe Story e Feed com a mesma imagem. Fotos e artes ficam neste dispositivo.</p></section>{% endif %}
+  {% if internal_editor %}<a class="public-back" href="{% url 'gestao:frames' event.id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar às molduras</a><section class="studio-panel"><h2>Crie a arte do piloto ou da equipe</h2><p>Adicione a foto, personalize os nomes e ajuste o enquadramento. Baixe o Story em alta qualidade. Fotos e artes ficam neste dispositivo.</p></section>{% endif %}
   {% if after_purchase %}<span hidden data-clear-registration-draft="{{ event.id }}"></span><section class="purchase-art-ready" aria-label="Inscrição confirmada"><h2>Pagamento confirmado. Você está dentro!</h2><p>Crie sua arte agora ou volte quando quiser pelo botão “Meu perfil” no topo. {{ registration_journey.message }}</p><div class="public-actions"><button class="public-button public-button--primary" id="photo-upload-shortcut" type="button">Criar minha arte: adicionar foto</button><a class="public-button public-button--secondary" href="{{ registration_journey.url }}" hx-boost="false">{{ registration_journey.label }}</a><a class="public-button public-button--secondary" href="{% url 'minha_conta:registration_pdf' selected_registration.id %}" hx-boost="false">Baixar comprovante PDF</a></div></section>{% endif %}
   <div class="studio-grid">
     <div>
@@ -69,31 +69,34 @@
         <img src="{{ selected_version.logo }}" alt="{{ event.title }}" class="logo-emblem">
         <div><span class="studio-eyebrow">Moldura oficial do evento</span><h1>A trilha começa com <span>você.</span></h1></div>
       </header>
-      {% if not internal_editor %}<p class="studio-description">Personalize seu story e seu post de feed de <strong>{{ event.title }}</strong>. Escolha uma foto, ajuste o enquadramento e baixe os dois formatos sem enviar a foto novamente.</p>{% endif %}
-      <section class="studio-section" aria-label="Formato da arte"><h2 class="studio-section-title">1. Escolha o formato</h2><div class="format-options"><button type="button" class="format-option" data-art-format="story" aria-pressed="true"><strong>Story · 9:16</strong><small>1080 × 1920 px</small></button><button type="button" class="format-option" data-art-format="feed" aria-pressed="false"><strong>Feed · 4:5</strong><small>1080 × 1350 px</small></button></div></section>
+      {% if not internal_editor %}<p class="studio-description">Personalize seu story de piloto confirmado de <strong>{{ event.title }}</strong>. Escolha uma foto, ajuste o enquadramento e baixe em alta qualidade.</p>{% endif %}
+      {% if selected_version.feed_enabled %}<section class="studio-section" aria-label="Formato da arte"><h2 class="studio-section-title">1. Escolha o formato</h2><div class="format-options"><button type="button" class="format-option" data-art-format="story" aria-pressed="true"><strong>Story · 9:16</strong><small>1080 × 1920 px</small></button><button type="button" class="format-option" data-art-format="feed" aria-pressed="false"><strong>Feed · 4:5</strong><small>1080 × 1350 px</small></button></div></section>{% endif %}
       {% if internal_editor %}<section class="studio-panel">
-        <h2 class="studio-section-title">2. Personalize a arte</h2>
+        <h2 class="studio-section-title">{% if selected_version.feed_enabled %}2{% else %}1{% endif %}. Personalize a arte</h2>
         <div class="studio-field-grid">
           <div class="form-group"><label class="form-label" for="artwork-subject">Tipo de arte</label><select id="artwork-subject" class="form-control"><option value="pilot" {% if artwork_subject == 'pilot' %}selected{% endif %}>Piloto · Eu vou!</option><option value="team" {% if artwork_subject == 'team' %}selected{% endif %}>Equipe confirmada</option></select></div>
           <div class="form-group" id="pilot-name-field" {% if artwork_subject == 'team' %}hidden{% endif %}><label class="form-label" for="pilot-name-input">Nome do piloto (opcional)</label><input id="pilot-name-input" class="form-control" type="text" maxlength="64" placeholder="Nome para aparecer na arte" autocomplete="off"></div>
-          <div class="form-group"><label class="form-label" for="team-name-input">Nome da equipe ou cidade (opcional)</label><input id="team-name-input" class="form-control" type="text" maxlength="64" placeholder="Ex.: Equipe Morcego" autocomplete="off" list="confirmed-teams"><datalist id="confirmed-teams">{% for team in confirmed_teams %}<option value="{{ team.name }}">{{ team.count }} {% if team.count == 1 %}inscrição ativa{% else %}inscrições ativas{% endif %}</option>{% endfor %}</datalist></div>
+          <div class="form-group"><label class="form-label" for="city-name-input">Cidade (opcional)</label><input id="city-name-input" class="form-control" type="text" maxlength="40" placeholder="Ex.: Tianguá - CE" autocomplete="off"></div>
+          <div class="form-group"><label class="form-label" for="team-name-input">Equipe (opcional)</label><input id="team-name-input" class="form-control" type="text" maxlength="64" placeholder="Ex.: Equipe Morcego" autocomplete="off" list="confirmed-teams"><datalist id="confirmed-teams">{% for team in confirmed_teams %}<option value="{{ team.name }}">{{ team.count }} {% if team.count == 1 %}inscrição ativa{% else %}inscrições ativas{% endif %}</option>{% endfor %}</datalist></div>
         </div>
-        <p class="form-help">A arte usa a moldura oficial com os campos de Piloto e Equipe. A foto é mantida com o fundo original; você pode ampliar e mover o enquadramento.</p>
+        <p class="form-help">A arte usa a moldura oficial com os campos de Piloto, Cidade e Equipe. A foto é mantida com o fundo original; você pode ampliar e mover o enquadramento.</p>
       </section>{% else %}<section class="studio-panel">
-        <h2 class="studio-section-title">2. Deixe com a sua cara</h2>
+        <h2 class="studio-section-title">{% if selected_version.feed_enabled %}2{% else %}1{% endif %}. Deixe com a sua cara</h2>
         <div class="studio-field-grid">
           {% if art_registrations %}
-          <div class="form-group"><label class="form-label" for="story-registration">Piloto confirmado</label><select id="story-registration" class="form-control">{% for reg in art_registrations %}<option value="{{ reg.id }}" {% if reg.id == selected_registration.id %}selected{% endif %} data-name="{{ reg.person.full_name }}" data-team="{{ reg.team_name|default:'' }}">{% if reg.registration_number %}#{{ reg.registration_number }} · {% endif %} {{ reg.person.full_name }}</option>{% endfor %}</select><input type="hidden" id="pilot-name-input" value="{{ selected_registration.person.full_name }}"></div>
-          <div class="form-group"><label class="form-label" for="team-name-input">Equipe ou cidade (opcional)</label><input type="text" id="team-name-input" class="form-control" placeholder="Sua equipe" maxlength="32" value="{{ selected_registration.team_name|default:'' }}"></div>
+          <div class="form-group"><label class="form-label" for="story-registration">Piloto confirmado</label><select id="story-registration" class="form-control">{% for reg in art_registrations %}<option value="{{ reg.id }}" {% if reg.id == selected_registration.id %}selected{% endif %} data-name="{{ reg.person.full_name }}" data-team="{{ reg.team_name|default:'' }}" data-city="{% if reg.person.city %}{{ reg.person.city }}{% if reg.person.state %} - {{ reg.person.state }}{% endif %}{% endif %}">{% if reg.registration_number %}#{{ reg.registration_number }} · {% endif %} {{ reg.person.full_name }}</option>{% endfor %}</select><input type="hidden" id="pilot-name-input" value="{{ selected_registration.person.full_name }}"></div>
+          <div class="form-group"><label class="form-label" for="city-name-input">Cidade</label><input type="text" id="city-name-input" class="form-control" placeholder="Ex.: Tianguá - CE" maxlength="32" value="{% if selected_registration.person.city %}{{ selected_registration.person.city }}{% if selected_registration.person.state %} - {{ selected_registration.person.state }}{% endif %}{% endif %}"></div>
+          <div class="form-group"><label class="form-label" for="team-name-input">Equipe (opcional)</label><input type="text" id="team-name-input" class="form-control" placeholder="Sua equipe" maxlength="32" value="{{ selected_registration.team_name|default:'' }}"></div>
           {% else %}
           <div class="form-group"><label class="form-label" for="pilot-name-input">Seu nome ou apelido</label><input type="text" id="pilot-name-input" class="form-control" placeholder="Ex.: Seu nome" maxlength="32" value="{{ request.user.full_name|default:'' }}"></div>
-          <div class="form-group"><label class="form-label" for="team-name-input">Sua equipe ou cidade (opcional)</label><input type="text" id="team-name-input" class="form-control" placeholder="Ex.: Equipe Morcego / Tianguá" maxlength="32" value=""></div>
+          <div class="form-group"><label class="form-label" for="city-name-input">Sua cidade (opcional)</label><input type="text" id="city-name-input" class="form-control" placeholder="Ex.: Tianguá - CE" maxlength="32" value=""></div>
+          <div class="form-group"><label class="form-label" for="team-name-input">Sua equipe (opcional)</label><input type="text" id="team-name-input" class="form-control" placeholder="Ex.: Equipe Morcego" maxlength="32" value=""></div>
           {% endif %}
         </div>
       </section>
       <div class="studio-panel studio-tips">
         <div><strong>Escolha sua foto</strong><p>Sua foto é inserida com fundo natural na moldura oficial. Arraste e amplie para ajustar o melhor enquadramento.</p></div>
-        <div><strong>Baixe e compartilhe</strong><p>Baixe seu Story (1080 × 1920), alterne para Feed (1080 × 1350) e baixe também. Sua foto permanece no editor.</p></div>
+        <div><strong>Baixe e compartilhe</strong><p>Baixe seu Story (1080 × 1920) em alta qualidade e poste nos seus stories.</p></div>
       </div>{% endif %}
     </div>
     <div>
@@ -123,5 +126,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/photo-draft.js' %}?v=20261026"></script>
-<script src="{% static 'js/story_studio.js' %}?v=workspace20261027"></script>
+<script src="{% static 'js/story_studio.js' %}?v=20261128-confirmado-v7"></script>
 {% endblock %}

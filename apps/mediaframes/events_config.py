@@ -13,13 +13,18 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 DEFAULT_VERSION = "trilhao-fogo"
+STORY_ART = "img/frames/piloto-confirmado-story-2027-v7.webp"
+# Feed desativado por enquanto: a arte nova existe só no formato Story.
+FEED_ENABLED = False
 
 BASE_LAYOUT = {
     "kind": "event",
-    "photo": {"x": 73, "y": 325, "width": 933, "height": 1015},
-    "cut": 25,
-    "pilot_box": {"x": 250, "y": 1528, "max_width": 725, "font_size": 44},
-    "team_box": {"x": 260, "y": 1641, "max_width": 715, "font_size": 38},
+    # Arte "Piloto confirmado" v7: janela transparente inclinada; a moldura cobre o que sobra do retângulo.
+    "photo": {"x": 87, "y": 446, "width": 907, "height": 810},
+    "cut": 0,
+    "pilot_box": {"x": 152, "y": 1452, "max_width": 800, "font_size": 52},
+    "city_box": {"x": 170, "y": 1584, "max_width": 340, "font_size": 38},
+    "team_box": {"x": 607, "y": 1584, "max_width": 355, "font_size": 38},
     "pop_out": 0,
     "banner_y": 1358,
     "credit_y": 1605,
@@ -149,10 +154,12 @@ def get_event_versions(event=None):
     }
     for version in versions:
         version.update(details)
-        version["overlay_story"] = static("img/frames/frame_story_2027.png")
+        story_art = static(STORY_ART)
+        version["overlay_story"] = story_art
         version["overlay_feed"] = static("img/frames/frame_feed_2027.png")
-        version["background_art"] = static("img/frames/frame_story_2027.png")
-        version["layout"]["overlay"] = static("img/frames/frame_story_2027.png")
+        version["background_art"] = story_art
+        version["layout"]["overlay"] = story_art
+        version["feed_enabled"] = FEED_ENABLED
         if is_third_trilhao:
             version["footer_title"] = venue.upper() or "LOCAL A CONFIRMAR"
             if version["id"] == DEFAULT_VERSION:
@@ -163,6 +170,7 @@ def get_event_versions(event=None):
             "cut": 22,
             "pilot_box": {"x": 265, "y": 1032, "max_width": 670, "font_size": 34},
             "team_box": {"x": 270, "y": 1111, "max_width": 665, "font_size": 30},
+            "city_box": None,
             "overlay": static("img/frames/frame_feed_2027.png"),
             "pop_out": 0,
         }
