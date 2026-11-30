@@ -58,6 +58,9 @@
             {% endif %}
           </div>
         </div>
+        {% if event and sponsor.agreement_notes and sponsor.can_finance or event and sponsor.agreement_notes and sponsor.can_content %}
+          <p class="sponsor-compact-notes"><i data-lucide="sticky-note" aria-hidden="true"></i><span><strong>Observações:</strong> {{ sponsor.agreement_notes|linebreaksbr }}</span></p>
+        {% endif %}
       {% empty %}
         <p class="form-help">Marca cadastrada. Vincule a um evento para definir o valor do patrocínio.</p>
         {% if card.link_events %}

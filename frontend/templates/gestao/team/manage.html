@@ -7,11 +7,21 @@
 <style>
 /* Estilos Exclusivos para Gestão de Permissões por Abas (Estilo App Mobile & Desktop) */
 .team-access-container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  max-width: 900px;
-  margin: 0 auto;
+  width: 100%;
+}
+
+/* Telas grandes: formulário e lista da equipe lado a lado, usando a largura toda. */
+@media (min-width: 1200px) {
+  .team-access-container {
+    grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+    align-items: start;
+  }
+  .team-access-container > * { grid-column: 1 / -1; }
+  .team-access-container > .team-form-panel { grid-column: 1; }
+  .team-access-container > .team-list-panel { grid-column: 2; position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow: auto; }
 }
 
 .team-card {
@@ -484,7 +494,7 @@ html[data-theme="light"] .member-info-header strong {
   {% endif %}
 
   <!-- Formulário Principal: Estilo App idêntico ao solicitado -->
-  <section class="team-card">
+  <section class="team-card team-form-panel">
     <form method="post" id="teamAccessForm" class="team-form-grid" autocomplete="off">
       {% csrf_token %}
       <input type="hidden" name="member_id" id="inputMemberId" value="">
@@ -602,7 +612,7 @@ html[data-theme="light"] .member-info-header strong {
   </section>
 
   <!-- Lista de Colaboradores Desta Edição -->
-  <section class="team-card">
+  <section class="team-card team-list-panel">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
       <h2 style="font-size: 1.1rem; margin: 0;">Equipe desta Edição</h2>
       <span class="badge badge-info">{{ members|length }} colaborador{{ members|length|pluralize:"es" }}</span>

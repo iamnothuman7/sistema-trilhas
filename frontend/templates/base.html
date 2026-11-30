@@ -7,7 +7,7 @@
 <title>{% block title %}Equipe Morcego | Trilhas e encontros{% endblock %}</title>
 <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/favicon-64.png' %}?v=handover20261026">
 <link rel="stylesheet" href="{% static 'css/fonts.css' %}?v=navie2">
-<link rel="stylesheet" href="{% static 'css/styles.css' %}?v=navie2">
+<link rel="stylesheet" href="{% static 'css/styles.css' %}?v=20261129-voltar">
 <link rel="stylesheet" href="{% static 'css/public-pages.css' %}?v=20261028-audit">
 {% block extra_head %}{% endblock %}
 <link rel="stylesheet" href="{% static 'css/trail.css' %}?v=team-photo20261026">
@@ -17,6 +17,7 @@
 <script src="{% static 'js/input-masks.js' %}?v=20261026" defer></script>
 {% include "includes/htmx_head.html" %}
 <script src="{% static 'js/main.js' %}?v=20261026" defer></script>
+<script src="{% static 'js/back-button.js' %}?v=20261129" defer></script>
 <script src="{% static 'vendor/lucide/lucide.min.js' %}" defer></script>
 <script src="{% static 'js/icons.js' %}" defer></script>
 </head>
@@ -24,7 +25,7 @@
 {% if is_homologation %}<aside class="homologation-notice" role="status"><strong>Ambiente de testes</strong> · Inscrições fictícias. Use somente cartões de teste; não transfira dinheiro pelo Pix.</aside>{% endif %}
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <header class="navbar"><div class="container nav-container">
-<a href="{% url 'core:home' %}" class="brand-logo" aria-label="Equipe Morcego, início"><img src="{% static 'img/logo-nav.webp' %}" alt="" class="logo-emblem" width="96" height="80"></a>
+<div class="nav-leading">{% if request.path != '/' %}<a href="{% url 'core:home' %}" class="icon-button back-button" data-back-button data-fallback="{% url 'core:home' %}" hx-boost="false" aria-label="Voltar para a página anterior" title="Voltar"><i data-lucide="arrow-left" aria-hidden="true"></i></a>{% endif %}<a href="{% url 'core:home' %}" class="brand-logo" aria-label="Equipe Morcego, início"><img src="{% static 'img/logo-nav.webp' %}" alt="" class="logo-emblem" width="96" height="80"></a></div>
 <nav class="desktop-navigation" aria-label="Navegação principal"><a href="{% url 'core:home' %}" class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}">Início</a><a href="{% url 'events:list' %}" class="nav-link{% if request.resolver_match.app_name == 'events' %} active{% endif %}">Eventos</a><a href="{% url 'raffle_root_shortcut' %}" class="nav-link">Sorteio da Moto</a><a href="{% url 'core:about' %}" class="nav-link">A equipe</a><a href="{% url 'core:contact' %}" class="nav-link">Contato</a></nav>
 <div class="header-actions">
 {% url 'minha_conta:dashboard' as profile_url %}

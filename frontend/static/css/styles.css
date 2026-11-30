@@ -153,3 +153,10 @@ input[type="checkbox"]:checked {
   background-repeat: no-repeat !important;
   box-shadow: 0 2px 8px rgba(234, 88, 12, 0.45) !important;
 }
+
+/* Botão Voltar (setinha) */
+.nav-leading{display:flex;align-items:center;gap:12px;min-width:0}
+.back-button{flex-shrink:0;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.back-button:hover{border-color:var(--accent,#ea580c);color:var(--accent,#ea580c)}
+.back-button .lucide,.back-button svg{width:20px;height:20px}
+@media(max-width:700px){.nav-leading{gap:8px}}

@@ -314,3 +314,9 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
     .auth-login .auth-form-panel { margin-top: 0; padding: 16px; }
     .auth-login .auth-form-topbar { padding-bottom: 10px; }
 }
+
+/* Botão Voltar (setinha) */
+.auth-back-button{position:fixed;top:16px;left:16px;z-index:20;display:inline-flex;align-items:center;gap:6px;padding:8px 14px 8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(20,16,13,.72);color:#fff;font-size:.88rem;font-weight:600;text-decoration:none;backdrop-filter:blur(8px)}
+.auth-back-button:hover{border-color:#ea580c;color:#fdba74}
+.auth-back-button svg{width:18px;height:18px}
+html[data-theme="light"] .auth-back-button{background:rgba(255,255,255,.85);color:#1c1917;border-color:rgba(0,0,0,.12)}

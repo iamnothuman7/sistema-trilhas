@@ -530,3 +530,7 @@ input[type="checkbox"]:checked {
   background-repeat: no-repeat !important;
   box-shadow: 0 2px 8px rgba(234, 88, 12, 0.45) !important;
 }
+
+.sponsor-compact-notes{display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;padding:8px 12px;border-radius:10px;background:rgba(234,88,12,.07);border:1px dashed rgba(234,88,12,.3);font-size:.84rem;line-height:1.5;color:var(--text-secondary,#c9bfb4)}
+.sponsor-compact-notes svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:#f97316}
+.sponsor-compact-notes strong{color:var(--text,inherit)}
