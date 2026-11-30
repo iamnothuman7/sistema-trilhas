@@ -232,7 +232,8 @@ html[data-theme="light"] .perm-card {
   transform: translateY(-1px);
 }
 
-.perm-card.is-checked {
+.perm-card.is-checked,
+.perm-card:has(input:checked) {
   border-color: #0284c7;
   background: rgba(2, 132, 199, 0.15);
 }
@@ -275,7 +276,8 @@ html[data-theme="light"] .perm-custom-checkbox {
   border-color: #94a3b8;
 }
 
-.perm-card.is-checked .perm-custom-checkbox {
+.perm-card.is-checked .perm-custom-checkbox,
+.perm-card:has(input:checked) .perm-custom-checkbox {
   background: #0284c7;
   border-color: #0284c7;
   color: #ffffff;
@@ -655,7 +657,9 @@ html[data-theme="light"] .member-info-header strong {
   window.__TEAM_MEMBERS__ = {{ members_json|safe }};
   window.__ROLE_PRESETS__ = {{ role_presets_json|safe }};
 
-  document.addEventListener('DOMContentLoaded', function () {
+  // Roda na hora (e não só no DOMContentLoaded): ao abrir a tela pelo menu da gestão (htmx),
+  // o DOMContentLoaded não acontece e as permissões/abas ficavam sem resposta ao clique.
+  (function () {
     const memberSelector = document.getElementById('memberSelector');
     const inputMemberId = document.getElementById('inputMemberId');
     const inputFullName = document.getElementById('inputFullName');
@@ -816,6 +820,6 @@ html[data-theme="light"] .member-info-header strong {
     if (window.lucide) {
       window.lucide.createIcons();
     }
-  });
+  })();
 </script>
 {% endblock %}
