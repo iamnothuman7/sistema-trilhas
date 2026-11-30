@@ -35,8 +35,9 @@ def _sponsor_hub(request, event=None):
     """One brand card with scoped event participations and financial access."""
     events = list(accessible_events(request.user, "sponsors").order_by("-starts_at"))
     for choice in events:
-        choice.can_content = can_manage_event(request.user, choice, "content")
-        choice.can_finance = can_manage_event(request.user, choice, "finance")
+        choice.can_content = can_manage_event(request.user, choice, "sponsors_edit")
+        choice.can_finance = can_manage_event(request.user, choice, "sponsors_finance")
+        choice.can_delete = can_manage_event(request.user, choice, "sponsors_delete")
     if event is None and request.GET.get("event_id") not in (None, "", "all"):
         try:
             selected = UUID(request.GET["event_id"])
@@ -56,7 +57,7 @@ def _sponsor_hub(request, event=None):
         decorate_balance(sponsor)
         sponsor.can_finance = scopes[sponsor.event_id].can_finance
         sponsor.can_content = scopes[sponsor.event_id].can_content
-        sponsor.can_remove = sponsor.can_content and (sponsor.can_finance or (not sponsor.agreed_amount_cents and not sponsor.payments.exists()))
+        sponsor.can_remove = scopes[sponsor.event_id].can_delete and (sponsor.can_finance or (not sponsor.agreed_amount_cents and not sponsor.payments.exists()))
     query = request.GET.get("q", "").strip()[:150]
     status = request.GET.get("status", "")
     by_profile = {}
@@ -82,7 +83,7 @@ def _sponsor_hub(request, event=None):
                 continue
         linked_events = set(brand.participations.filter(event__in=events).values_list("event_id", flat=True)) if not legacy else {brand.event_id}
         cards.append({"brand": brand, "profile": None if legacy else brand,
-            'can_remove':not legacy and can_edit_profile(request.user,brand) and all(can_manage_event(request.user,s.event,'finance') or (not s.agreed_amount_cents and not s.payments.exists()) for s in brand.participations.select_related('event').all()),
+            'can_remove':not legacy and can_edit_profile(request.user,brand) and all(can_manage_event(request.user,s.event,'sponsors_finance') or (not s.agreed_amount_cents and not s.payments.exists()) for s in brand.participations.select_related('event').all()),
             "can_edit": not legacy and can_edit_profile(request.user, brand), "participations": participations,
             "link_events": [choice for choice in events if not legacy and not brand.archived_at and choice.can_content and
                 choice.organization_id == brand.organization_id and choice.pk not in linked_events]})
@@ -149,7 +150,7 @@ def _sponsor_hub(request, event=None):
         "totals": sponsor_totals(financial_sponsors),
         "can_finance": any(choice.can_finance for choice in events if event is None or choice.pk == event.pk),
         "can_create": any(choice.can_content for choice in events),
-        "can_content": event is not None and can_manage_event(request.user, event, "content"),
+        "can_content": event is not None and can_manage_event(request.user, event, "sponsors_edit"),
         "total_count": len(selected_cards)})
 
 
@@ -162,7 +163,7 @@ def _sponsor_form(request, sponsor):
         for name in brand_values(sponsor):
             if name in form.fields:
                 form.fields[name].disabled = True
-    can_finance = can_manage_event(request.user, event, "finance")
+    can_finance = can_manage_event(request.user, event, "sponsors_finance")
     # Old pages may submit only the brand fields. Such a submission must never
     # blank an existing agreement; the current form always sends its version.
     agreement_submitted = request.method == "POST" and (creating or any(key.startswith("agreement-") for key in request.POST))
@@ -237,7 +238,7 @@ def _profile_form(request, profile):
     from django import forms
     from apps.core.models import Organization
     creating = profile.pk is None
-    organizations = Organization.objects.filter(pk__in=accessible_events(request.user, "content").values("organization_id"))
+    organizations = Organization.objects.filter(pk__in=accessible_events(request.user, "sponsors_edit").values("organization_id"))
     if not organizations.exists() or not creating and not can_edit_profile(request.user, profile):
         raise PermissionDenied("Para alterar uma marca compartilhada, você precisa de acesso ao conteúdo de todos os eventos vinculados.")
     form = SponsorProfileForm(request.POST or None, request.FILES or None, instance=profile)
@@ -263,8 +264,8 @@ def _profile_form(request, profile):
             return redirect("gestao:sponsor_bank")
     participations = list(profile.participations.filter(event__in=accessible_events(request.user, "sponsors")).select_related("event")) if not creating else []
     for participation in participations:
-        participation.can_finance = can_manage_event(request.user, participation.event, "finance")
-        participation.can_content = can_manage_event(request.user, participation.event, "content")
+        participation.can_finance = can_manage_event(request.user, participation.event, "sponsors_finance")
+        participation.can_content = can_manage_event(request.user, participation.event, "sponsors_edit")
     return render(request, "gestao/sponsors/profile_form.html", {"form": form, "profile": profile, "creating": creating,
         "participations": participations}, status=400 if request.method == "POST" else 200)
 
@@ -280,7 +281,7 @@ def sponsor_profile_create(request):
 @require_http_methods(["GET", "POST"])
 @never_cache
 def sponsor_profile_edit(request, profile_id):
-    return _profile_form(request, get_object_or_404(available_profiles(request.user, "content",include_archived=True), pk=profile_id))
+    return _profile_form(request, get_object_or_404(available_profiles(request.user, "sponsors_edit",include_archived=True), pk=profile_id))
 
 
 @management_required
@@ -289,7 +290,7 @@ def sponsor_profile_edit(request, profile_id):
 def sponsor_link(request, event_id):
     event = request.management_event
     form = SponsorLinkForm(request.POST or None, event=event, initial={"profile": request.GET.get("profile")})
-    agreement = SponsorAgreementForm(request.POST or None, prefix="agreement") if can_manage_event(request.user, event, "finance") else None
+    agreement = SponsorAgreementForm(request.POST or None, prefix="agreement") if can_manage_event(request.user, event, "sponsors_finance") else None
     if request.method == "POST" and form.is_valid() and (agreement is None or agreement.is_valid()):
         data = form.cleaned_data
         try:
@@ -311,9 +312,9 @@ def sponsor_link(request, event_id):
 
 def _detail_context(request, sponsor):
     event = request.management_event
-    can_finance = can_manage_event(request.user, event, "finance")
+    can_finance = can_manage_event(request.user, event, "sponsors_finance")
     return {"event": event, "sponsor": decorate_balance(sponsor), "can_finance": can_finance,
-        "can_content": can_manage_event(request.user, event, "content"),
+        "can_content": can_manage_event(request.user, event, "sponsors_edit"),
         "can_edit_brand": sponsor.profile_id and can_edit_profile(request.user, sponsor.profile),
         "payments": sponsor.payments.select_related("created_by", "reversed_by") if can_finance else []}
 

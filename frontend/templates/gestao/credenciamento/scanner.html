@@ -3,7 +3,7 @@
 
 {% block title %}Scanner de Credenciamento | {{ event.title }}{% endblock %}
 {% block gestao_header %}Credenciamento: {{ event.title }}{% endblock %}
-{% block extra_head %}
+{% block extra_head %}<style>.scanner-capture-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.scanner-capture-button{cursor:pointer}</style>
 <link rel="stylesheet" href="{% static 'css/scanner.css' %}?v=scanner20261119-compact">
 <style>
 .scanner-compact-stats {
@@ -120,11 +120,13 @@
     </div>
     <div class="page-actions scanner-camera-controls">
         <button type="button" id="btnStartCamera" class="btn btn-primary"><i data-lucide="camera" aria-hidden="true"></i> Iniciar câmera</button>
+        <label class="btn btn-primary scanner-capture-button" for="scannerPhotoCapture"><i data-lucide="aperture" aria-hidden="true"></i> Tirar foto do QR</label>
+        <input type="file" id="scannerPhotoCapture" accept="image/*" capture="environment" class="scanner-capture-input">
         <button type="button" id="btnStopCamera" class="btn btn-secondary" disabled>Parar</button>
         <button type="button" id="btnSwitchCamera" class="btn btn-secondary" disabled><i data-lucide="switch-camera" aria-hidden="true"></i> Trocar câmera</button>
     </div>
     <p id="cameraStatus" class="text-muted scanner-camera-status" role="status" aria-live="polite">A câmera abre após seu toque. A leitura consulta a ficha; presença e entrega exigem confirmação.</p>
-    <details class="scanner-photo-option"><summary>Usar uma foto do QR</summary><label class="form-label" for="scannerPhoto">Fotografar ou escolher imagem da credencial</label><input type="file" id="scannerPhoto" class="form-control" accept="image/jpeg,image/png,image/webp"><p class="text-muted mg-meta">JPG, PNG ou WebP, até 15 MB e 24 megapixels. A foto é lida no celular e não é enviada ao servidor.</p></details>
+    <details class="scanner-photo-option"><summary>Escolher uma foto da galeria</summary><label class="form-label" for="scannerPhoto">Fotografar ou escolher imagem da credencial</label><input type="file" id="scannerPhoto" class="form-control" accept="image/*"><p class="text-muted mg-meta">Escolha uma foto já tirada do QR. A foto é lida no celular e não é enviada ao servidor.</p></details>
     </section>
     {% endif %}
 
@@ -179,5 +181,5 @@
 
 {% block extra_js %}
 <script src="{% static 'vendor/jsqr/jsQR.js' %}?v=1.4.0"></script>
-<script src="{% static 'js/scanner.js' %}?v=scanner20261027-htmx"></script>
+<script src="{% static 'js/scanner.js' %}?v=20261130-iphone"></script>
 {% endblock %}

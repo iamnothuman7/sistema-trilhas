@@ -13,7 +13,7 @@
     </div>
     <div class="page-actions">
         <a href="{% url 'gestao:export_financial' event_id=event.id %}?{{ filter_query }}" class="btn btn-secondary"><i data-lucide="download" aria-hidden="true"></i> Exportar extrato</a>
-        <button type="button" class="btn btn-primary" onclick="openMovementModal('despesa')"><i data-lucide="plus-circle" aria-hidden="true"></i> Registrar movimentação</button>
+        {% if can_add_expense or can_add_income %}<button type="button" class="btn btn-primary" onclick="openMovementModal('{% if can_add_expense %}despesa{% else %}receita{% endif %}')"><i data-lucide="plus-circle" aria-hidden="true"></i> Registrar movimentação</button>{% endif %}
     </div>
 </div>
 
@@ -38,11 +38,11 @@
 <details class="card compact-details"><summary>Mais detalhes e relatórios</summary>
   <div class="stat-grid mg-finance-stats mg-section-gap">
     <article class="stat-card"><div class="stat-label">Recebimentos totais</div><div class="stat-value">R$ {{ finance.revenue_formatted }}</div></article>
-    <article class="stat-card"><div class="stat-label">Despesas pendentes</div><div class="stat-value">R$ {{ finance.pending_expenses_formatted }}</div></article>
+    {% if can_view_expenses %}<article class="stat-card"><div class="stat-label">Despesas pendentes</div><div class="stat-value">R$ {{ finance.pending_expenses_formatted }}</div></article>{% endif %}
     <article class="stat-card"><div class="stat-label">Patrocínios a receber</div><div class="stat-value">R$ {{ finance.sponsor_outstanding_formatted|default:'0,00' }}</div></article>
     <article class="stat-card"><div class="stat-label">Estornos</div><div class="stat-value">R$ {{ finance.refunds_formatted }}</div></article>
     <article class="stat-card"><div class="stat-label">Tarifas</div><div class="stat-value">R$ {{ finance.fees_formatted }}</div></article>
-    <article class="stat-card"><div class="stat-label">Despesas pagas</div><div class="stat-value">R$ {{ finance.paid_expenses_formatted }}</div></article>
+    {% if can_view_expenses %}<article class="stat-card"><div class="stat-label">Despesas pagas</div><div class="stat-value">R$ {{ finance.paid_expenses_formatted }}</div></article>{% endif %}
   </div>
   {% include 'gestao/sponsors/_finance_summary.html' %}
   {% if finance.expense_reconciliation_delta_cents %}<div class="mg-form-errors" role="status"><strong>Conciliação pendente.</strong> O resultado de caixa considera as movimentações registradas no extrato.</div>{% endif %}
@@ -64,16 +64,16 @@
 
         <!-- Seletor de Tipo: Despesa ou Receita -->
         <div class="movement-type-switcher">
-            <button type="button" class="btn-toggle active toggle-despesa" id="btnTabDespesa" onclick="switchMovementTab('despesa')">
+            {% if can_add_expense %}<button type="button" class="btn-toggle active toggle-despesa" id="btnTabDespesa" onclick="switchMovementTab('despesa')">
                 <i data-lucide="arrow-up-right" aria-hidden="true"></i> Despesa (Saída)
-            </button>
-            <button type="button" class="btn-toggle toggle-receita" id="btnTabReceita" onclick="switchMovementTab('receita')">
+            </button>{% endif %}
+            {% if can_add_income %}<button type="button" class="btn-toggle toggle-receita" id="btnTabReceita" onclick="switchMovementTab('receita')">
                 <i data-lucide="arrow-down-left" aria-hidden="true"></i> Receita (Entrada)
-            </button>
+            </button>{% endif %}
         </div>
 
         <!-- Formulário de Despesa -->
-        <div id="panelDespesa">
+        {% if can_add_expense %}<div id="panelDespesa">
             <form method="post" enctype="multipart/form-data" action="{% url 'gestao:add_expense' event_id=event.id %}">
                 {% csrf_token %}{{ expense_form.idempotency_key }}
                 {% if expense_form.non_field_errors %}<div class="mg-form-errors" role="alert">{{ expense_form.non_field_errors }}</div>{% endif %}
@@ -92,8 +92,8 @@
             </form>
         </div>
 
-        <!-- Formulário de Receita / Entrada Avulsa -->
-        <div id="panelReceita" style="display: none;">
+        {% endif %}<!-- Formulário de Receita / Entrada Avulsa -->{% if can_add_income %}
+        <div id="panelReceita" {% if can_add_expense %}style="display: none;"{% endif %}>
             <form method="post" enctype="multipart/form-data" action="{% url 'gestao:movement_create' event_id=event.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="return_to" value="{% url 'gestao:finance' event_id=event.id %}">
@@ -134,7 +134,7 @@
                     <button type="submit" class="btn btn-primary"><i data-lucide="check" aria-hidden="true"></i> Salvar receita</button>
                 </div>
             </form>
-        </div>
+        </div>{% endif %}
     </div>
 </dialog>
 

@@ -668,9 +668,28 @@ def finance_overview(request, event_id):
     from apps.core.permissions import require_event_access
     event = require_event_access(request, event_id, action="finance")
     context = _finance_context(request, event)
+    _apply_finance_permissions(request, event, context)
     response = render(request, "gestao/finance/overview.html", context, status=400 if context["date_form"].errors else 200)
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+def _apply_finance_permissions(request, event, context):
+    """Esconde despesas ou receitas de quem não tem a permissão correspondente."""
+    from apps.core.permissions import can_manage_event, has_event_permission
+    user = request.user
+    can_expenses = can_manage_event(user, event, "finance_expenses")
+    can_income = can_manage_event(user, event, "finance_income")
+    context.update(
+        can_view_expenses=can_expenses, can_view_income=can_income,
+        can_add_expense=can_expenses and has_event_permission(user, event, "finance", "add_expense"),
+        can_pay_expense=can_expenses and has_event_permission(user, event, "finance", "pay_expense"),
+        can_add_income=can_income and has_event_permission(user, event, "finance", "add_income"),
+    )
+    if not can_expenses:
+        context["finance_primary_panels"] = [p for p in context["finance_primary_panels"] if p.get("kind") != "expenses"]
+        context["finance_aux_panels"] = [p for p in context["finance_aux_panels"] if p.get("kind") != "expenses"]
+    return context
 
 
 def _finance_context(request, event, expense_form=None):

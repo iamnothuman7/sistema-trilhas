@@ -36,6 +36,7 @@
         <i data-lucide="arrow-right" aria-hidden="true"></i>
     </button>
 </form>
+<a class="auth-login-first" href="{% url 'identity:order_code_access' %}"><i data-lucide="ticket" aria-hidden="true"></i> Já paguei minha inscrição: entrar com CPF e código do pedido</a>
 <div class="auth-switch auth-login-links">
     <a href="{% url 'identity:password_reset' %}">Esqueci minha senha</a>
     <a href="{% url 'identity:register' %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Criar minha conta <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>

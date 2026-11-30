@@ -98,6 +98,10 @@ def movement_list(request, event_id):
 @require_http_methods(['GET','POST'])
 def movement_editor(request, event_id, movement_id=None, operation='edit'):
     event = request.management_event
+    from apps.core.permissions import has_event_permission
+    from django.core.exceptions import PermissionDenied
+    if not has_event_permission(request.user, event, "finance", "add_income"):
+        raise PermissionDenied("Sua conta pode ver as receitas, mas não lançar ou alterar entradas.")
     row = get_object_or_404(ManualMovement, event=event, pk=movement_id) if movement_id else None
     action = operation in ('remove','restore')
     form = RecordActionForm(request.POST if request.method=='POST' else None, initial={'revision':row.revision}) if action else MovementForm(

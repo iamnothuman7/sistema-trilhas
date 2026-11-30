@@ -1,0 +1,16 @@
+{% extends "identity/auth_base.html" %}
+{% block title %}Entrar com o código do pedido | Equipe Morcego{% endblock %}
+{% block auth_heading %}Já paguei minha inscrição{% endblock %}
+{% block auth_description %}Digite seu CPF e o código do pedido. O código está no comprovante e na tela de pagamento, parecido com <strong>TM-03-ABC123</strong>.{% endblock %}
+{% block auth_form %}
+{% if access_error %}<div class="auth-message auth-message-error" role="alert"><p>{{ access_error }}</p></div>{% endif %}
+<form method="post" class="auth-form" data-auth-form autocomplete="off">
+{% csrf_token %}
+<div class="auth-field"><label for="accessCpf">CPF de quem pagou</label><div class="auth-input-wrap"><i data-lucide="id-card" class="auth-input-icon" aria-hidden="true"></i><input id="accessCpf" name="cpf" data-mask="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="{{ cpf }}" required></div></div>
+<div class="auth-field"><label for="accessCode">Código do pedido</label><div class="auth-input-wrap"><i data-lucide="ticket" class="auth-input-icon" aria-hidden="true"></i><input id="accessCode" name="code" autocapitalize="characters" maxlength="20" placeholder="TM-03-ABC123" value="{{ code }}" required></div></div>
+<button class="auth-submit auth-submit-big" type="submit" data-submit-button><span data-submit-label>Entrar na minha conta</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+</form>
+<div class="auth-message auth-message-info" role="note"><i data-lucide="message-circle" aria-hidden="true"></i><p>Perdeu o código? Fale com a organização. Informe seu nome e CPF que a equipe libera seu acesso.</p></div>
+<div class="auth-switch"><a href="https://wa.me/5588992874581?text=Ol%C3%A1%2C%20j%C3%A1%20paguei%20minha%20inscri%C3%A7%C3%A3o%20e%20preciso%20de%20ajuda%20para%20entrar%20na%20minha%20conta." target="_blank" rel="noopener noreferrer">Falar com a organização no WhatsApp</a></div>
+<div class="auth-switch"><a href="{% url 'identity:login' %}">Tenho senha: entrar com e-mail e senha</a></div>
+{% endblock %}

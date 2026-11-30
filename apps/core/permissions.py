@@ -111,11 +111,26 @@ TAB_DEFINITIONS = [
         "icon": "wallet",
         "header": "ACESSOS NO FINANCEIRO & CAIXA",
         "actions": [
-            ("view", "Visualizar Saldo & Extrato", "Ver faturamento, saldo e extrato"),
-            ("add_expense", "Lançar Despesa / Saída", "Cadastrar contas a pagar"),
-            ("pay_expense", "Dar Baixa com Recibo", "Confirmar pagamento e anexar recibo"),
+            ("view", "Ver Saldo & Extrato", "Saldo do caixa e extrato de movimentações"),
+            ("view_expenses", "Ver Despesas", "Contas a pagar, contas pagas e fornecedores"),
+            ("add_expense", "Lançar Despesa", "Cadastrar contas a pagar e fornecedores"),
+            ("pay_expense", "Dar Baixa em Despesa", "Confirmar pagamento e anexar recibo"),
+            ("view_income", "Ver Receitas", "Entradas, recebimentos e transferências"),
+            ("add_income", "Lançar Receita / Entrada", "Registrar valores recebidos fora do site"),
             ("refund", "Autorizar Estornos", "Aprovar devoluções e reembolsos"),
-            ("export", "Exportar Conciliação", "Baixar extrato e fluxo de caixa"),
+            ("export", "Exportar Relatórios Financeiros", "Baixar extrato e fluxo de caixa"),
+        ],
+    },
+    {
+        "id": "sponsors",
+        "name": "Patrocinadores",
+        "icon": "handshake",
+        "header": "ACESSOS EM PATROCINADORES",
+        "actions": [
+            ("view", "Ver Patrocinadores", "Lista, cotas, acordos e interessados"),
+            ("edit", "Cadastrar e Editar", "Marcas, logos, cotas e interessados"),
+            ("receive", "Valores e Recebimentos", "Definir valor do acordo e registrar pagamentos"),
+            ("delete", "Excluir Patrocinadores", "Remover patrocinador do evento"),
         ],
     },
     {
@@ -150,6 +165,7 @@ ROLE_PRESETS = {
             "raffle": [],
             "rankings": [],
             "finance": [],
+            "sponsors": [],
             "frames": [],
         },
     },
@@ -166,6 +182,7 @@ ROLE_PRESETS = {
             "raffle": ["view"],
             "rankings": ["view"],
             "finance": [],
+            "sponsors": [],
             "frames": ["view"],
         },
     },
@@ -182,6 +199,7 @@ ROLE_PRESETS = {
             "raffle": ["view", "search"],
             "rankings": ["view"],
             "finance": [],
+            "sponsors": [],
             "frames": ["view"],
         },
     },
@@ -197,7 +215,8 @@ ROLE_PRESETS = {
             "shirts": ["view"],
             "raffle": ["view"],
             "rankings": ["view"],
-            "finance": ["view", "add_expense", "pay_expense", "refund", "export"],
+            "finance": ["view", "view_expenses", "add_expense", "pay_expense", "view_income", "add_income", "refund", "export"],
+            "sponsors": ["view", "receive"],
             "frames": [],
         },
     },
@@ -214,6 +233,7 @@ ROLE_PRESETS = {
             "raffle": ["view", "search", "draw"],
             "rankings": ["view"],
             "finance": [],
+            "sponsors": [],
             "frames": ["view"],
         },
     },
@@ -235,23 +255,29 @@ ACTION_ROLES = {
     "sponsors": MANAGERS | {RoleChoices.CONTENT, RoleChoices.FINANCE, RoleChoices.CUSTOM},
     "audit": MANAGERS,
     "team": MANAGERS,
+    # Ações finas (perfis personalizados escolhem cada uma na tela Equipe e Acessos).
+    "finance_expenses": MANAGERS | {RoleChoices.FINANCE, RoleChoices.CUSTOM},
+    "finance_income": MANAGERS | {RoleChoices.FINANCE, RoleChoices.CUSTOM},
+    "sponsors_edit": MANAGERS | {RoleChoices.CONTENT, RoleChoices.CUSTOM},
+    "sponsors_finance": MANAGERS | {RoleChoices.FINANCE, RoleChoices.CUSTOM},
+    "sponsors_delete": MANAGERS | {RoleChoices.CONTENT, RoleChoices.CUSTOM},
 }
 VIEW_ACTIONS = {
     'access_recovery':'team',
     'raffle_overview':'events','raffle_sellers':'events','raffle_seller_detail':'events',
     'event_action':'events','catalog_trash':'catalog','catalog_action':'catalog','team_edit':'team',
-    'sponsor_action':'content','sponsor_profile_action':'content','sponsor_history_editor':'finance','sponsor_payment_editor':'finance',
+    'sponsor_action':'sponsors_edit','sponsor_profile_action':'sponsors_edit','sponsor_history_editor':'sponsors_finance','sponsor_payment_editor':'sponsors_finance',
     'raffle_point_editor':'events','raffle_ticket_editor':'finance',
-    'movement_list':'finance','movement_editor':'finance','vendor_list':'finance','vendor_editor':'finance','expense_action':'finance',
-    'sponsor_lead_archive':'content',
+    'movement_list':'finance_income','movement_editor':'finance_income','vendor_list':'finance_expenses','vendor_editor':'finance_expenses','expense_action':'finance_expenses',
+    'sponsor_lead_archive':'sponsors_edit',
     'raffle_result':'events',
-    'sponsor_leads':'sponsors','sponsor_lead_edit':'content','sponsor_lead_convert':'content','sponsor_history':'finance',
+    'sponsor_leads':'sponsors','sponsor_lead_edit':'sponsors_edit','sponsor_lead_convert':'sponsors_edit','sponsor_history':'sponsors_finance',
     'shirt_stock':'catalog',
-    'expense_status':'finance',
+    'expense_status':'finance_expenses',
     'refund_channel_review':'finance',
     'addon_order_refund':'finance',
     'raffle_order_refund':'finance',
-    "expense_editor": "finance", "raffle_finance": "finance", "registration_edit": "registrations", "registration_refund": "finance",
+    "expense_editor": "finance_expenses", "raffle_finance": "finance", "registration_edit": "registrations", "registration_refund": "finance",
     "team_management": "team", "team_revoke": "team",
     "registration_remove": "registrations",
     "reset_test_data_view": "registrations",
@@ -270,14 +296,14 @@ VIEW_ACTIONS = {
     "registration_change_status": "registrations", "export_participants": "registrations",
     "credenciamento_scanner": "checkin", "credenciamento_lookup_api": "checkin",
     "credenciamento_confirm_api": "checkin", "deliver_benefit_api": "checkin",
-    "catalog_management": "catalog", "addons_management": "catalog", "finance_overview": "finance", "add_expense": "finance",
-    "pay_expense": "finance", "cancel_expense": "finance", "export_financial": "finance",
+    "catalog_management": "catalog", "addons_management": "catalog", "finance_overview": "finance", "add_expense": "finance_expenses",
+    "pay_expense": "finance_expenses", "cancel_expense": "finance_expenses", "export_financial": "finance",
     "event_reports": "finance", "frame_management": "content",
     "audit_log_view": "audit",
-    "sponsor_list": "sponsors", "sponsor_create": "content", "sponsor_edit": "content",
-    "sponsor_bank": "sponsors", "sponsor_profile_create": "content", "sponsor_profile_edit": "content",
-    "sponsor_link": "content", "sponsor_detail": "sponsors", "sponsor_agreement": "finance",
-    "sponsor_receipt": "finance", "sponsor_reversal": "finance",
+    "sponsor_list": "sponsors", "sponsor_create": "sponsors_edit", "sponsor_edit": "sponsors_edit",
+    "sponsor_bank": "sponsors", "sponsor_profile_create": "sponsors_edit", "sponsor_profile_edit": "sponsors_edit",
+    "sponsor_link": "sponsors_edit", "sponsor_detail": "sponsors", "sponsor_agreement": "sponsors_finance",
+    "sponsor_receipt": "sponsors_finance", "sponsor_reversal": "sponsors_finance",
     "raffle_management": "events",
     "raffle_operations": "events", "raffle_print": "events",
     "team_frame_editor": "content",
@@ -335,11 +361,13 @@ def get_user_event_permissions(user, event):
                 RoleChoices.FINANCE: {
                     "dashboard": {"view", "export"},
                     "registrations": {"view", "export"},
-                    "finance": {"view", "add_expense", "pay_expense", "refund", "export"},
+                    "finance": {"view", "view_expenses", "add_expense", "pay_expense", "view_income", "add_income", "refund", "export"},
+                    "sponsors": {"view", "receive"},
                 },
                 RoleChoices.CONTENT: {
                     "dashboard": {"view"},
                     "frames": {"view", "upload", "delete"},
+                    "sponsors": {"view", "edit"},
                 },
                 RoleChoices.SAFETY: {
                     "dashboard": {"view"},
@@ -358,9 +386,23 @@ def get_user_event_permissions(user, event):
     return user_perms
 
 
+def saved_before_permission_split(user, event):
+    """Perfis personalizados salvos antes de existir a aba Patrocinadores (nov/2026)."""
+    scope = Q(event__isnull=True)
+    if event is not None:
+        scope |= Q(event=event)
+    rows = EventMembership.objects.filter(user=user, revoked_at__isnull=True).filter(scope).values_list("permissions_json", flat=True)
+    custom = [row for row in rows if isinstance(row, dict) and row]
+    return bool(custom) and not any("sponsors" in row for row in custom)
+
+
 def has_event_permission(user, event, tab, action):
     perms = get_user_event_permissions(user, event)
-    return action in perms.get(tab, set())
+    granted = perms.get(tab, set())
+    if tab == "finance" and granted and saved_before_permission_split(user, event):
+        # Perfil salvo antes da separação despesas/receitas: mantém o financeiro inteiro.
+        return action in granted or action in {"view_expenses", "view_income", "add_income"}
+    return action in granted
 
 
 def active_memberships(user, action="view"):
@@ -416,8 +458,25 @@ def can_manage_event(user, event, action="view"):
             return len(user_perms.get("catalog", set())) > 0 or len(user_perms.get("addons", set())) > 0 or len(user_perms.get("shirts", set())) > 0
         elif action == "content":
             return len(user_perms.get("frames", set())) > 0
-        elif action == "sponsors":
-            return len(user_perms.get("finance", set())) > 0 or len(user_perms.get("frames", set())) > 0
+        elif action in ("sponsors", "sponsors_edit", "sponsors_finance", "sponsors_delete"):
+            sponsor_perms = user_perms.get("sponsors", set())
+            if saved_before_permission_split(user, event):
+                # Perfil salvo antes da aba Patrocinadores: mantém o acesso que já tinha.
+                legacy = {"sponsors": bool(user_perms.get("finance")) or bool(user_perms.get("frames")),
+                          "sponsors_edit": bool(user_perms.get("frames")),
+                          "sponsors_finance": bool(user_perms.get("finance")),
+                          "sponsors_delete": bool(user_perms.get("frames"))}
+                return legacy[action]
+            return {"sponsors": bool(sponsor_perms), "sponsors_edit": "edit" in sponsor_perms,
+                    "sponsors_finance": "receive" in sponsor_perms, "sponsors_delete": "delete" in sponsor_perms}[action]
+        elif action in ("finance_expenses", "finance_income"):
+            finance_perms = user_perms.get("finance", set())
+            if saved_before_permission_split(user, event):
+                # Perfil salvo antes da separação despesas/receitas: mantém o acesso antigo ao financeiro inteiro.
+                return bool(finance_perms)
+            wanted = {"finance_expenses": {"view_expenses", "add_expense", "pay_expense"},
+                      "finance_income": {"view_income", "add_income"}}[action]
+            return bool(finance_perms & wanted)
         elif action in ("team", "audit", "events"):
             return False
 

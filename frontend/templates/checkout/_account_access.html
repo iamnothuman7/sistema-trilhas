@@ -1,0 +1,12 @@
+<div class="account-access-box">
+  <p class="account-access-code">Código do pedido: <strong data-order-code>{{ order.merchant_reference }}</strong>
+    <button type="button" class="account-access-copy" data-copy-code="{{ order.merchant_reference }}"><i data-lucide="copy" aria-hidden="true"></i> Copiar</button></p>
+  <p class="account-access-tip">Guarde este código e o comprovante. Para entrar de outro celular, use o seu CPF e este código.</p>
+  {% if request.user.is_authenticated and order.purchaser_user_id == request.user.pk %}
+    <a class="payment-button account-access-button" href="{% url 'minha_conta:dashboard' %}"><i data-lucide="user-round" aria-hidden="true"></i> Ir para minha conta</a>
+  {% else %}
+    <form method="post" action="{% url 'identity:purchase_access' order.id %}">{% csrf_token %}
+      <button type="submit" class="payment-button account-access-button"><i data-lucide="user-round" aria-hidden="true"></i> Acessar minha conta</button>
+    </form>
+  {% endif %}
+</div>

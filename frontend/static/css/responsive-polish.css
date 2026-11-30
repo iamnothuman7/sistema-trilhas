@@ -1,0 +1,45 @@
+/* Ajustes finais de responsividade (nov/2026). Carregado por último no site e na gestão.
+   Regra geral: nada de rolagem lateral em menus; tabelas viram cartões até o tablet. */
+
+/* ---------- Site público ---------- */
+/* Menu do evento (O evento, Inscrição, Equipes...): quebra linha em vez de rolar para o lado. */
+.event-subnav { flex-wrap: wrap; overflow-x: visible; row-gap: 8px; }
+.event-subnav a { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 700px) {
+  .public-site .event-subnav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .public-site .event-subnav a { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
+}
+
+/* ---------- Gestão: abas que rolavam para o lado ---------- */
+.raffle-tabs, .compact-tabs { flex-wrap: wrap; overflow-x: visible; }
+@media (max-width: 600px) {
+  .raffle-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .raffle-tabs .btn { justify-content: center; width: 100%; }
+  .compact-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .compact-tabs > * { justify-content: center; text-align: center; }
+}
+
+/* ---------- Gestão: tabelas viram cartões também no tablet (768–1180px) ---------- */
+@media (min-width: 768px) and (max-width: 1180px) {
+  .management-main .mg-record-table { display: block; min-width: 0; width: 100%; }
+  .mg-record-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mg-record-table tbody { display: grid; gap: 12px; }
+  .mg-record-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; }
+  .management-main .mg-record-table tbody td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; text-align: left; font-size: 13px; overflow-wrap: anywhere; }
+  .mg-record-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 11px; color: var(--text-muted); font-weight: 500; line-height: 1.4; }
+  .management-main .mg-record-table td.mg-record-primary { grid-column: 1 / -1; order: -1; font-size: 14px; }
+  .mg-record-table td.mg-record-primary::before { display: none; }
+  .management-main .mg-record-table td.mg-record-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .mg-record-table td.mg-record-actions::before { display: none; }
+  .mg-record-table td[colspan] { grid-column: 1 / -1; }
+  .management-main .table-responsive:has(> .mg-record-table) { overflow-x: visible; }
+}
+
+/* ---------- Toques confortáveis no celular ---------- */
+@media (max-width: 767px) {
+  .management-main .mg-record-table td a:not(.btn):not(.btn-icon-action) { display: inline-block; min-height: 32px; padding-block: 6px; }
+  .management-main .mg-pagination a, .management-main .mg-pagination button { min-height: 44px; }
+}
+
+/* ---------- Texto longo nunca estoura o cartão ---------- */
+.card, .compact-record, .payment-card, .registration-card { overflow-wrap: anywhere; }

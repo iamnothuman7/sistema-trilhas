@@ -77,8 +77,8 @@ def sponsor_leads(request,event_id):
     if query:leads=leads.filter(Q(name__icontains=query)|Q(contact_name__icontains=query)|Q(phone__icontains=query))
     if state in SponsorLead.Status.values:leads=leads.filter(status=state)
     return render(request,'gestao/sponsors/leads.html',{'event':event,'page_obj':Paginator(leads,30).get_page(request.GET.get('page')),
-        'q':query,'status':state,'archived':archived,'statuses':SponsorLead.Status.choices,'can_content':can_manage_event(request.user,event,'content'),
-        'can_finance':can_manage_event(request.user,event,'finance')})
+        'q':query,'status':state,'archived':archived,'statuses':SponsorLead.Status.choices,'can_content':can_manage_event(request.user,event,'sponsors_edit'),
+        'can_finance':can_manage_event(request.user,event,'sponsors_finance')})
 
 
 @management_required
@@ -90,7 +90,7 @@ def sponsor_lead_edit(request,event_id,lead_id=None):
         Event.objects.select_for_update().get(pk=event.pk)
         lead=get_object_or_404(SponsorLead.objects.select_for_update(),pk=lead_id,event=event,archived_at__isnull=True) if lead_id else SponsorLead(event=event)
         form=LeadForm(request.POST if request.method=='POST' else None,instance=lead,event=event,
-            can_finance=can_manage_event(request.user,event,'finance'))
+            can_finance=can_manage_event(request.user,event,'sponsors_finance'))
         if request.method=='POST' and form.is_valid():
             lead=form.save(commit=False);lead.revision+=1;lead.save()
             log_audit(actor=request.user,event_id=event.pk,action='SPONSOR_LEAD_SAVED',entity_type='SponsorLead',entity_id=lead.pk,
@@ -135,7 +135,7 @@ def sponsor_lead_archive(request,event_id,lead_id,restore=False):
 def sponsor_lead_convert(request,event_id,lead_id):
     event=request.management_event;lead=get_object_or_404(SponsorLead,pk=lead_id,event=event)
     form=ConvertForm(request.POST if request.method=='POST' else None,initial={'revision':lead.revision})
-    form.fields['profile'].queryset=available_profiles(request.user,'content').filter(organization=event.organization)
+    form.fields['profile'].queryset=available_profiles(request.user,'sponsors_edit').filter(organization=event.organization)
     if request.method=='POST' and form.is_valid():
         try:
             sponsor,created=convert_lead(event=event,lead_id=lead.pk,version=form.cleaned_data['revision'],actor=request.user,
@@ -185,4 +185,4 @@ def sponsor_history(request,event_id,profile_id):
                 messages.success(request,'Histórico salvo. Esse valor não entra na arrecadação atual.')
                 return redirect('gestao:sponsor_history',event_id=event.pk,profile_id=profile.pk)
     return render(request,'gestao/sponsors/history.html',{'event':event,'profile':profile,'form':form,'can_edit':can_edit,
-        'history':profile.previous_editions.all(),'participations':profile.participations.filter(event__in=accessible_events(request.user,'finance')).exclude(event=event)},status=400 if form.errors else 200)
+        'history':profile.previous_editions.all(),'participations':profile.participations.filter(event__in=accessible_events(request.user,'sponsors_finance')).exclude(event=event)},status=400 if form.errors else 200)

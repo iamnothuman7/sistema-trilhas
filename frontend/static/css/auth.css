@@ -320,3 +320,6 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .auth-back-button:hover{border-color:#ea580c;color:#fdba74}
 .auth-back-button svg{width:18px;height:18px}
 html[data-theme="light"] .auth-back-button{background:rgba(255,255,255,.85);color:#1c1917;border-color:rgba(0,0,0,.12)}
+.auth-submit-big{min-height:60px;font-size:1.15rem;font-weight:800;width:100%}
+.auth-login-first{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:14px;border-radius:14px;border:1.5px solid #ea580c;color:#fdba74;font-weight:700;text-decoration:none;text-align:center}
+.auth-login-first:hover{background:rgba(234,88,12,.1)}

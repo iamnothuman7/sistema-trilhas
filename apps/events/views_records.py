@@ -40,8 +40,8 @@ def event_action(request,event_id,restore=False):
 
 def require_sponsor_removal(user,sponsors):
     for sponsor in sponsors:
-        if not can_manage_event(user,sponsor.event,'content'):raise PermissionDenied('Sem acesso ao conteúdo dos eventos vinculados.')
-        if (sponsor.agreed_amount_cents or sponsor.payments.exists()) and not can_manage_event(user,sponsor.event,'finance'):
+        if not can_manage_event(user,sponsor.event,'sponsors_delete'):raise PermissionDenied('Sua conta não tem permissão para excluir patrocinadores.')
+        if (sponsor.agreed_amount_cents or sponsor.payments.exists()) and not can_manage_event(user,sponsor.event,'sponsors_finance'):
             raise PermissionDenied('Um patrocínio com acordo ou recebimentos exige também acesso financeiro para excluir ou restaurar.')
 
 
@@ -73,11 +73,11 @@ def sponsor_action(request,event_id,sponsor_id,restore=False):
 @require_http_methods(['GET','POST'])
 def sponsor_profile_action(request,profile_id,restore=False):
     with transaction.atomic():
-        row=get_object_or_404(available_profiles(request.user,'content',include_archived=True).select_for_update(),pk=profile_id)
+        row=get_object_or_404(available_profiles(request.user,'sponsors_edit',include_archived=True).select_for_update(),pk=profile_id)
         if not can_edit_profile(request.user,row):raise PermissionDenied('Sem acesso a todos os eventos da marca.')
         sponsors=list(row.participations.select_for_update().select_related('event'))
         require_sponsor_removal(request.user,sponsors)
-        event=accessible_events(request.user,'content').filter(organization=row.organization).order_by('pk').first()
+        event=accessible_events(request.user,'sponsors_edit').filter(organization=row.organization).order_by('pk').first()
         import hashlib
         version=hashlib.sha256((record_version(row)+''.join(record_version(s) for s in sorted(sponsors,key=lambda s:s.pk))).encode()).hexdigest()
         form=RecordConfirmationForm(request.POST if request.method=='POST' else None,initial={'version':version})

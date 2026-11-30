@@ -42,6 +42,8 @@ window.EventScanner = class EventScanner {
         this.stopButton?.addEventListener('click', () => this.stopCamera());
         this.switchButton?.addEventListener('click', () => this.switchCamera());
         this.photoInput?.addEventListener('change', () => this.readPhoto(this.photoInput.files?.[0]));
+        this.captureInput = document.getElementById('scannerPhotoCapture');
+        this.captureInput?.addEventListener('change', () => { this.readPhoto(this.captureInput.files?.[0]); });
         this.resultContainer.setAttribute('aria-live', 'polite');
         this.manualBtn?.addEventListener('click', () => this.searchManual());
         this.manualInput?.addEventListener('keydown', event => {
@@ -114,7 +116,7 @@ window.EventScanner = class EventScanner {
             return;
         }
         if (!globalThis.navigator?.mediaDevices?.getUserMedia) {
-            this.cameraMessage('Este navegador não oferece acesso à câmera. Abra no Safari ou Chrome atualizado, use uma foto do QR ou a busca manual.');
+            this.cameraMessage('Este navegador não libera a câmera ao vivo (acontece dentro do WhatsApp/Instagram). Abra o site no Safari ou Chrome, ou use o botão "Tirar foto do QR".');
             return;
         }
         const generation = ++this.cameraGeneration;
@@ -174,14 +176,19 @@ window.EventScanner = class EventScanner {
         } catch (error) {
             if (generation !== this.cameraGeneration) return;
             const messages = {
-                NotAllowedError: 'Permissão da câmera negada. Libere a câmera nas permissões deste site e tente novamente; ou use uma foto do QR ou a busca manual.',
+                NotAllowedError: this.isIOS()
+                    ? 'O iPhone bloqueou a câmera deste site. No Safari, toque em "aA" (ou no ícone ao lado do endereço) > Ajustes do Site > Câmera > Permitir. Depois toque em Iniciar câmera de novo. Enquanto isso, use o botão "Tirar foto do QR".'
+                    : 'Permissão da câmera negada. Libere a câmera nas permissões deste site e tente novamente, ou use o botão "Tirar foto do QR".',
                 NotReadableError: 'A câmera está ocupada ou indisponível. Feche outros aplicativos que a utilizam e tente novamente.',
                 NotFoundError: 'Nenhuma câmera foi encontrada. Use uma foto do QR ou a busca por nome ou número.',
                 SecurityError: 'O navegador bloqueou a câmera. Abra o site seguro diretamente no Safari ou Chrome.',
             };
             this.stopCamera(error.message === 'DECODER_UNAVAILABLE' ? 'O leitor de QR não carregou. Atualize a página ou use a busca manual.' :
-                (messages[error.name] || 'Não foi possível iniciar a câmera. Tente novamente ou use uma foto do QR ou a busca manual.'));
+                (messages[error.name] || `Não foi possível iniciar a câmera (${error.name || error.message || 'erro'}). Use o botão "Tirar foto do QR" ou a busca manual.`));
         }
+    }
+    isIOS() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
     stopCamera(message = 'Câmera parada. Toque em Iniciar câmera para ler outra credencial.') {
         this.cameraGeneration += 1;
@@ -241,8 +248,10 @@ window.EventScanner = class EventScanner {
     async readPhoto(file) {
         if (!file || this.pendingAction) return;
         this.stopCamera('Lendo a foto do QR neste dispositivo…');
-        if (file.size > 15 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-            this.cameraMessage('Selecione uma imagem JPG, PNG ou WebP de até 15 MB.');
+        // iPhone: fotos podem vir em HEIC e sem tipo; o Safari decodifica as duas. A imagem é reduzida antes da leitura.
+        const okType = !file.type || file.type.startsWith('image/');
+        if (file.size > 40 * 1024 * 1024 || !okType) {
+            this.cameraMessage('Selecione uma foto do QR (imagem de até 40 MB).');
             return;
         }
         const generation = this.cameraGeneration;
@@ -253,7 +262,6 @@ window.EventScanner = class EventScanner {
             const photo = new Image();
             await new Promise((resolve, reject) => { photo.onload = resolve; photo.onerror = reject; photo.src = objectUrl; });
             if (generation !== this.cameraGeneration) return;
-            if (photo.naturalWidth * photo.naturalHeight > 24000000) throw new Error('IMAGE_TOO_LARGE');
             const code = await this.decodeImage(photo, 1600);
             if (generation !== this.cameraGeneration) return;
             if (!code) { this.cameraMessage('Nenhum QR reconhecido na imagem. Aproxime, evite reflexos e tente outra foto ou busque pelo número.'); return; }
@@ -265,6 +273,7 @@ window.EventScanner = class EventScanner {
         } finally {
             if (objectUrl) URL.revokeObjectURL(objectUrl);
             if (this.photoInput) this.photoInput.value = '';
+            if (this.captureInput) this.captureInput.value = '';
         }
     }
     async lookupCode(code, registrationId = '') {

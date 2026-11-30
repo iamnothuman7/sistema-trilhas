@@ -48,7 +48,7 @@
         <div><p class="text-muted mg-meta">Contas a pagar</p><p class="mg-strong">R$ {{ report.finance.pending_expenses_cents|money }}</p><p class="mg-meta text-muted">{{ report.finance.pending_expense_count }} compromissos por vencimento</p></div>
     </div>
     {% if report.finance.expense_reconciliation_delta_cents %}<div class="mg-form-errors" role="status"><strong>Conciliação pendente</strong>O cadastro de despesas e o extrato apresentam diferença de R$ {{ report.finance.expense_reconciliation_delta_cents|money }}. Os resultados acima consideram o extrato.</div>{% endif %}
-    <div class="table-responsive"><table class="table" aria-label="Movimentação diária">
+    <div class="table-responsive"><table class="table" data-mobile-cards aria-label="Movimentação diária">
         <thead><tr><th scope="col">Dia</th><th scope="col">Movimentações</th><th scope="col">Recebimentos</th><th scope="col">Resultado</th></tr></thead>
         <tbody>{% for day in report.daily %}<tr><td>{{ day.day|date:"d/m/Y" }}</td><td>{{ day.count }}</td><td class="mg-nowrap">R$ {{ day.revenue_cents|default:0|money }}</td><td class="mg-strong mg-nowrap">R$ {{ day.net_cents|money }}</td></tr>{% empty %}<tr><td colspan="4" class="mg-table-empty">Nenhuma movimentação financeira no período.</td></tr>{% endfor %}</tbody>
     </table></div>

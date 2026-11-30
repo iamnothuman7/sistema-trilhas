@@ -137,6 +137,7 @@ def build_registration_pdf(reg, *, generated_at=None):
         details.append(('PONTOS EXTRAS', ' · '.join(str(n) for n in extra_tickets[:15])))
 
     order = reg.source_order_line.order
+    details.append(('CÓDIGO DO PEDIDO', f"{order.merchant_reference} (use com o CPF para entrar no site)"))
     if order.applied_coupon_code:
         details.append(('CUPOM', f'{order.applied_coupon_code} (Desconto: R$ {order.formatted_discount})'))
 
