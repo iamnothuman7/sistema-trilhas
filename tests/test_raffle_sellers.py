@@ -51,10 +51,10 @@ class RaffleSellerTests(TestCase):
         # A venda presencial não entra no caixa até o repasse.
         self.assertFalse(FinancialEntry.objects.filter(raffle=self.raffle).exists())
 
-    def test_sale_blocked_without_authorization_or_rules(self):
-        self.raffle.authorization_reference = ""
+    def test_sale_blocked_without_rules(self):
+        self.raffle.rules_text = ""
         self.raffle.save()
-        with self.assertRaisesMessage(ValidationError, "autorização"):
+        with self.assertRaisesMessage(ValidationError, "Regulamento"):
             record_seller_sale(raffle=self.raffle, seller=self.seller, buyer_name="Maria", buyer_phone="", quantity=1, actor=self.admin)
         self.assertFalse(RaffleTicket.objects.exists())
 

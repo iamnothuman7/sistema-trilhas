@@ -43,3 +43,9 @@
 
 /* ---------- Texto longo nunca estoura o cartão ---------- */
 .card, .compact-record, .payment-card, .registration-card { overflow-wrap: anywhere; }
+
+/* Aviso "Inscrições liberadas em breve" no topo do site público */
+.coming-soon-banner { background: linear-gradient(90deg, #c2410c, #ea580c); color: #fff; font-size: .95rem; }
+.coming-soon-banner .container { display: flex; align-items: center; justify-content: center; gap: 10px; padding-block: 12px; text-align: center; }
+.coming-soon-banner svg { width: 18px; height: 18px; flex-shrink: 0; }
+@media (max-width: 700px) { .coming-soon-banner { font-size: .86rem; } .coming-soon-banner .container { padding-block: 10px; } }

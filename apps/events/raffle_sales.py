@@ -117,8 +117,6 @@ def seller_sales_blockers(raffle):
         pending.append("Preço do número")
     if not raffle.rules_text.strip():
         pending.append("Regulamento")
-    if not raffle.authorization_reference.strip():
-        pending.append("Número da autorização do sorteio")
     if not raffle.draw_at or raffle.draw_at <= timezone.now():
         pending.append("Data futura do sorteio")
     return pending

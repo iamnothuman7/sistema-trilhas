@@ -121,6 +121,9 @@ class Event(models.Model):
     ends_at = models.DateTimeField("Data e Hora de Término")
     registration_opens_at = models.DateTimeField("Abertura das Inscrições")
     registration_closes_at = models.DateTimeField("Encerramento das Inscrições")
+    registration_coming_soon = models.BooleanField(
+        "Inscrições em breve (bloqueadas)", default=False,
+        help_text="Ligado: o site mostra \"Inscrições liberadas em breve. Aguarde!\" e ninguém consegue se inscrever. Desligue para liberar.")
 
     max_attendees = models.PositiveIntegerField("Capacidade Geral Máxima de Pilotos", default=300)
     description = models.TextField("Apresentação do Evento", blank=True, null=True)
@@ -158,6 +161,7 @@ class Event(models.Model):
         now = timezone.now()
         return (
             self.status == EventStatus.PUBLISHED
+            and not self.registration_coming_soon
             and self.registration_opens_at <= now <= self.registration_closes_at
         )
 

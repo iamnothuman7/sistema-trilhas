@@ -29,7 +29,7 @@
 </section>
 <section class="card" aria-labelledby="registrations-title"><div class="card-header"><div><h2 id="registrations-title">3. Período de inscrições</h2><p>A abertura também depende da publicação do evento e da disponibilidade dos lotes.</p></div></div>
 <div class="form-grid">{% include "gestao/events/_field.html" with field=form.registration_opens_at %}
-{% include "gestao/events/_field.html" with field=form.registration_closes_at %}
+{% include "gestao/events/_field.html" with field=form.registration_closes_at %}{% include "gestao/events/_field.html" with field=form.registration_coming_soon %}
 </div>
 {% include "gestao/events/_field.html" with field=form.max_attendees %}
 </section>

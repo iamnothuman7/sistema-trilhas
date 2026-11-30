@@ -460,6 +460,8 @@
         <button type="submit" class="payment-button registration-submit" style="min-height: 54px; font-size: 1.05rem; font-weight: 800; border-radius: 14px; margin-top: 8px;"{% if not event.is_registration_open %} disabled{% endif %}>
             {% if event.is_registration_open %}
             Conferir pedido e continuar <i data-lucide="arrow-right" aria-hidden="true"></i>
+            {% elif event.registration_coming_soon %}
+            Inscrições liberadas em breve. Aguarde!
             {% else %}
             Inscrições indisponíveis
             {% endif %}

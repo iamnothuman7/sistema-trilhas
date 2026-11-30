@@ -49,11 +49,12 @@ Todas as telas abaixo ficam em https://equipemorcego.com/gestao/ (entre com a co
 ## 6. Sorteio da moto
 
 - **Número grátis:** cada inscrição paga já ganha 1 número grátis automaticamente.
-- **Venda de números extras** (site, inscrição e vendedores): só abre depois que você preencher, em *Sorteio > 1. Configuração*:
-  1. Preço do número, e pacotes com desconto, se quiser.
-  2. Limite de números vendidos online.
-  3. Data do sorteio, que precisa ser no futuro.
-  4. Regulamento.
-  5. **Número da autorização oficial do sorteio.** Sorteio com venda de números precisa de autorização do Ministério da Fazenda (SPA/MF).
-  6. Marque "Conferi o número da autorização e as regras do sorteio" e depois "Abrir venda pelo site e na inscrição".
-- O antigo "Protocolo de aprovação no Mercado Pago" deixou de ser exigido. Agora é só um campo de observação opcional.
+- **Números extras:** já está tudo configurado. Os preços são 1 por R$ 20, 3 por R$ 50 e 10 por R$ 100, e o limite é de 10.000 números pelo site. O sorteio está marcado para 21/03/2027 às 18:00, e o regulamento já foi escrito.
+- **Antes de liberar, revise** em *Sorteio > Configurar*: a data e a hora do sorteio e o texto do regulamento (passo 3), e o "Texto de apresentação" (passo 1).
+- O número da autorização é opcional. Se você tiver, ele aparece na página do sorteio.
+
+## 7. Liberar tudo (quando for a hora)
+
+1. **Inscrições:** em *Gestão > Eventos > 3º Trilhão > Editar*, desmarque **"Inscrições em breve (bloqueadas)"** e salve. A faixa "em breve" some do site e as inscrições abrem.
+2. **Números extras do sorteio:** em *Sorteio > Configurar > passo 4*, marque **"Abrir a venda de números pelo site"** e salve. Os números extras aparecem no formulário de inscrição e na página do sorteio.
+3. Faça uma inscrição de teste pelo celular e confira o pagamento.

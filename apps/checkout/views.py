@@ -102,7 +102,8 @@ def start_registration(request, event_slug):
     event = get_object_or_404(Event.objects.select_related("theme"), slug=event_slug)
 
     if not event.is_registration_open:
-        messages.error(request, "As inscrições para este evento estão fechadas no momento.")
+        messages.error(request, "Inscrições liberadas em breve. Aguarde!" if event.registration_coming_soon
+                       else "As inscrições para este evento estão fechadas no momento.")
         return redirect("events:detail", slug=event.slug)
 
     if request.method == "POST":

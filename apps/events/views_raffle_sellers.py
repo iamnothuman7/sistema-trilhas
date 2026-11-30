@@ -46,7 +46,6 @@ def raffle_overview(request, event_id):
         ("Preço do número", bool(raffle.quota_price_cents), "Defina o preço avulso e, se quiser, os pacotes."),
         ("Regulamento", bool(raffle.rules_text.strip()), "Escreva as regras do sorteio."),
         ("Data do sorteio", bool(raffle.draw_at and raffle.draw_at > timezone.now()) or hasattr(raffle, "result"), "Marque a data e o horário."),
-        ("Autorização do sorteio", bool(raffle.authorization_reference.strip()), "Informe o número da autorização oficial."),
         ("Página pública", raffle.is_public, "Publique a apresentação do sorteio."),
     ]
     return render(request, "gestao/raffles/overview.html", {

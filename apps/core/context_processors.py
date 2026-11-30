@@ -27,7 +27,10 @@ def global_context(request):
         ).select_related("event")
 
     from apps.core.permissions import management_context
+    from apps.events.models import Event, EventStatus
+    coming_soon_event = Event.objects.filter(status=EventStatus.PUBLISHED, registration_coming_soon=True).order_by("starts_at").only("title", "slug").first()
     return {
+        "coming_soon_event": coming_soon_event,
         **management_context(request),
         "organization": org,
         "current_year": datetime.now().year,

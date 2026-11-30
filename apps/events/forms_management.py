@@ -44,7 +44,7 @@ class EventManagementForm(forms.ModelForm):
     class Meta:
         model = Event
         fields = ("organization", "title", "slug", "edition_number", "type", "status", "city", "state", "venue",
-                  "timezone", "starts_at", "ends_at", "registration_opens_at", "registration_closes_at",
+                  "timezone", "starts_at", "ends_at", "registration_opens_at", "registration_closes_at", "registration_coming_soon",
                   "max_attendees", "description", "rules_summary", "contact_email", "contact_phone")
         labels = {"organization": "Organização responsável", "title": "Nome do evento", "state": "UF", "venue": "Local de encontro",
                   "status": "Situação da edição", "description": "Apresentação", "rules_summary": "Orientações resumidas"}

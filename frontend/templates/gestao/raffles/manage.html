@@ -33,8 +33,8 @@
 <div class="raffle-price-preview" id="raffle-price-preview" hidden><h3>Quanto o comprador vai pagar</h3><ul></ul><p class="form-help">Prévia calculada com os valores digitados acima. Salve para valer.</p></div>
 </fieldset></details>
 
-<details class="raffle-config-section" id="passo-regras" {% if not steps.2.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">3</span> Regras, data e autorização {% if steps.2.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>
-<fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Regras, data e autorização</legend><p class="form-help">Sem estes dados a venda de números não abre. Isso protege a organização e quem compra.</p>
+<details class="raffle-config-section" id="passo-regras" {% if not steps.2.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">3</span> Regras e data {% if steps.2.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>
+<fieldset class="raffle-fieldset"><legend class="raffle-visually-hidden">Regras e data</legend><p class="form-help">Sem estes dados a venda de números não abre. Isso protege a organização e quem compra.</p>
 <div class="form-grid">{% for field in form %}{% if field.name == 'draw_at' or field.name == 'authorization_reference' or field.name == 'rules_text' or field.name == 'operation_review_confirmed' %}{% include 'gestao/raffles/_field.html' %}{% endif %}{% endfor %}</div></fieldset></details>
 
 <details class="raffle-config-section" id="passo-vendas" {% if not steps.3.done or form.errors or not saved_raffle %}open{% endif %}><summary><span class="raffle-step-number">4</span> Abrir as vendas {% if steps.3.done %}<span class="badge badge-success">Pronto</span>{% endif %}</summary>

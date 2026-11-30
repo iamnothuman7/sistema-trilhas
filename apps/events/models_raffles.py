@@ -65,8 +65,8 @@ class MotorcycleRaffle(models.Model):
         pending=[]
         if hasattr(self,'result'):pending.append('O resultado deste sorteio já foi registrado')
         for field,label in [('quota_price_cents','Preço do número'),('quota_quantity','Limite de números vendidos online'),
-            ('rules_text','Regulamento'),('authorization_reference','Número da autorização do sorteio'),
-            ('operation_review_confirmed','Conferência da autorização do sorteio'),('is_public','Publicar apresentação')]:
+            ('rules_text','Regulamento'),
+            ('operation_review_confirmed','Conferência do regulamento e dos preços'),('is_public','Publicar apresentação')]:
             if not getattr(self,field):pending.append(label)
         if not self.draw_at or self.draw_at<=timezone.now():pending.append('Data futura do sorteio')
         return pending

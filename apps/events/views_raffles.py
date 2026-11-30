@@ -127,9 +127,9 @@ def _manage_form(request,event,raffle):
          "hint": "Diga qual é a moto e envie a foto."},
         {"n": 2, "anchor": "passo-preco", "title": "Preço dos números", "done": bool(raffle.quota_price_cents),
          "hint": "Defina quanto custa cada número (e pacotes, se quiser)."},
-        {"n": 3, "anchor": "passo-regras", "title": "Regras, data e autorização",
-         "done": bool(raffle.rules_text.strip() and future_draw and raffle.authorization_reference.strip() and raffle.operation_review_confirmed),
-         "hint": "Regulamento, data do sorteio e número da autorização oficial."},
+        {"n": 3, "anchor": "passo-regras", "title": "Regras e data",
+         "done": bool(raffle.rules_text.strip() and future_draw and raffle.operation_review_confirmed),
+         "hint": "Regulamento e data do sorteio."},
         {"n": 4, "anchor": "passo-vendas", "title": "Abrir as vendas", "done": bool(raffle.is_public and raffle.purchase_available),
          "hint": "Publique a página e ligue a venda pelo site."},
     ]

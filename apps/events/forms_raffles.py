@@ -67,8 +67,8 @@ class MotorcycleRaffleForm(forms.ModelForm):
             'packages_text': ('Pacotes com desconto (opcional)', 'Ex.: 5 números por R$ 80,00. O sistema sempre cobra o jeito mais barato para o comprador.'),
             'draw_at': ('Data e hora do sorteio', 'Precisa ser uma data futura para a venda abrir.'),
             'rules_text': ('Regulamento do sorteio', 'Como funciona, quem pode participar, como o ganhador será avisado e o prazo para retirar o prêmio.'),
-            'authorization_reference': ('Número da autorização oficial', 'Sorteio com venda de números precisa de autorização do governo (SPA/Ministério da Fazenda). Digite o número do processo ou certificado.'),
-            'operation_review_confirmed': ('Confirmo que conferi o número da autorização e o regulamento', ''),
+            'authorization_reference': ('Número da autorização (opcional)', 'Opcional. A venda de números de sorteio costuma exigir autorização do Ministério da Fazenda (SPA/MF); a responsabilidade é da organização. Se tiver o número, ele aparece na página do sorteio.'),
+            'operation_review_confirmed': ('Confirmo que conferi o regulamento e os preços', ''),
             'registration_tickets_enabled': ('Dar 1 número grátis para cada inscrição paga', 'Funciona mesmo com a venda de números fechada.'),
             'quota_quantity': ('Quantos números podem ser vendidos pelo site', 'Limite total da venda online. O número grátis da inscrição e as vendas dos vendedores não contam aqui.'),
             'online_sales_enabled': ('Abrir a venda de números pelo site', 'O comprador paga com Pix ou cartão pelo Mercado Pago, na página do sorteio e na inscrição. Só abre com os passos 2 e 3 completos.'),
@@ -127,9 +127,9 @@ class MotorcycleRaffleForm(forms.ModelForm):
             if resource and quantity<resource.reserved_count+resource.committed_count:
                 self.add_error('quota_quantity','O limite não pode ficar abaixo dos números já pagos ou reservados.')
         if data.get('online_sales_enabled'):
-            required=['quota_price','quota_quantity','draw_at','rules_text','authorization_reference','operation_review_confirmed','is_public']
+            required=['quota_price','quota_quantity','draw_at','rules_text','operation_review_confirmed','is_public']
             if any(not data.get(name) for name in required):
-                self.add_error('online_sales_enabled','Complete preço, limite, data, regulamento, número da autorização e a conferência antes de ativar.')
+                self.add_error('online_sales_enabled','Complete preço, limite, data, regulamento e a conferência antes de ativar.')
             from django.utils import timezone
             if data.get('draw_at') and data['draw_at']<=timezone.now():self.add_error('draw_at','A data do sorteio precisa estar no futuro para abrir vendas.')
         return data
