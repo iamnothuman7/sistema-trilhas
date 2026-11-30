@@ -1,6 +1,6 @@
 {% extends 'gestao/base_gestao.html' %}{% load static %}
 {% block title %}Sorteio da moto | {{ event.title }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261128-guiado">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261130-dois">{% endblock %}
 {% block gestao_header %}Sorteio da moto{% endblock %}
 {% block content %}
 <header class="page-heading"><div><h1>Configurar o sorteio</h1><p>Preencha os 4 passos abaixo, na ordem. Você pode salvar a qualquer momento e continuar depois.</p></div><a class="btn btn-secondary" href="{% url 'events:raffle' event.slug %}" target="_blank" rel="noopener"><i data-lucide="external-link" aria-hidden="true"></i>Ver página do sorteio</a></header>

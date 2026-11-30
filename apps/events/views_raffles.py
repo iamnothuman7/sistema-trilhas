@@ -1,5 +1,6 @@
 import hashlib
 from .raffle_results import eligible_tickets
+from .raffle_selection import selected_raffle, selected_raffle_or_404
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.contrib import messages
@@ -24,7 +25,7 @@ INTEREST_EVENT_STATUSES = {EventStatus.PUBLISHED, EventStatus.SALES_CLOSED, Even
 
 
 def _public_context(request, event, form=None):
-    configured = MotorcycleRaffle.objects.filter(event=event).first()
+    configured = selected_raffle(request, event)
     preview = bool(configured and not configured.is_public and can_manage_event(request.user, event, "events"))
     raffle = configured if configured and (configured.is_public or preview) else None
     collecting = bool(raffle and raffle.is_public and raffle.interest_enabled and event.status in INTEREST_EVENT_STATUSES)
@@ -65,7 +66,10 @@ def raffle_interest(request, slug):
     event = get_event_resilient(slug, request)
     form = RaffleInterestForm(request.POST)
     with transaction.atomic():
-        raffle = get_object_or_404(MotorcycleRaffle.objects.select_for_update(), event=event, is_public=True, interest_enabled=True)
+        raffle = selected_raffle_or_404(request, event, lock=True, public_only=True)
+        if not raffle.interest_enabled:
+            from django.http import Http404
+            raise Http404("O registro de interesse não está disponível para este sorteio.")
         if event.status not in INTEREST_EVENT_STATUSES:
             raise PermissionDenied("O registro de interesse não está disponível para este evento.")
         if not form.is_valid():
@@ -94,7 +98,7 @@ def raffle_management(request, event_id):
         with transaction.atomic():
             if request.method == "POST":
                 Event.objects.select_for_update().get(pk=event.pk)
-            raffle = MotorcycleRaffle.objects.filter(event=event).first() or MotorcycleRaffle(event=event)
+            raffle = selected_raffle(request, event) or MotorcycleRaffle(event=event)
             with raffle_image_writes(raffle):
                 return _manage_form(request,event,raffle)
 
@@ -164,7 +168,7 @@ def _buy_context(event, raffle, **extra):
 def raffle_standalone_buy(request, slug):
     """Compra avulsa de números da sorte no site, para qualquer pessoa, com os pacotes configurados."""
     event = get_event_resilient(slug, request)
-    raffle = get_object_or_404(MotorcycleRaffle, event=event, is_public=True)
+    raffle = selected_raffle_or_404(request, event, public_only=True)
     post = request.POST if request.method == "POST" else {}
     form_values = {"buyer_name": post.get("buyer_name", "").strip()[:150], "buyer_phone": post.get("buyer_phone", "").strip()[:30],
                    "buyer_email": post.get("buyer_email", "").strip().lower()[:254], "buyer_doc": post.get("buyer_document", "").strip()[:20]}

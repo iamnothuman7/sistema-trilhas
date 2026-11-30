@@ -157,6 +157,24 @@ class Event(models.Model):
         return f"https://{sub}.{getattr(settings, 'SITE_DOMAIN', 'equipemorcego.com')}"
 
     @property
+    def motorcycle_raffle(self):
+        """Sorteio principal (adulto). Para todos os sorteios use `raffle_list`."""
+        raffles = self.raffle_list
+        return next((r for r in raffles if r.audience == 'ADULTO'), raffles[0] if raffles else None)
+
+    @property
+    def raffle_list(self):
+        cached = getattr(self, '_raffle_list_cache', None)
+        if cached is None:
+            cached = list(self.motorcycle_raffles.all().order_by('audience'))
+            self._raffle_list_cache = cached
+        return cached
+
+    @property
+    def public_raffles(self):
+        return [raffle for raffle in self.raffle_list if raffle.is_public]
+
+    @property
     def is_registration_open(self):
         now = timezone.now()
         return (

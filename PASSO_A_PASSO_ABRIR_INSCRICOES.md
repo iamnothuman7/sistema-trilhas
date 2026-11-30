@@ -46,15 +46,21 @@ Todas as telas abaixo ficam em https://equipemorcego.com/gestao/ (entre com a co
 - **Conferência com o Mercado Pago:** a cada 30 minutos o sistema confere os pagamentos que ficaram pendentes.
 - **Backup:** o banco é copiado todo dia às 03:15, e cada cópia é guardada por 30 dias.
 
-## 6. Sorteio da moto
+## 6. Inscrições e sorteios
 
-- **Número grátis:** cada inscrição paga já ganha 1 número grátis automaticamente.
-- **Números extras:** já está tudo configurado. Os preços são 1 por R$ 20, 3 por R$ 50 e 10 por R$ 100, e o limite é de 10.000 números pelo site. O sorteio está marcado para 21/03/2027 às 18:00, e o regulamento já foi escrito.
-- **Antes de liberar, revise** em *Sorteio > Configurar*: a data e a hora do sorteio e o texto do regulamento (passo 3), e o "Texto de apresentação" (passo 1).
+| | Inscrição | Sorteio do público | Número grátis | Números extras |
+|---|---|---|---|---|
+| Piloto | R$ 120 | Adulto: MXF 270 | 1 por inscrição de piloto | 1 por R$ 20, 3 por R$ 50, 10 por R$ 100 |
+| Piloto Infantil | R$ 100 (100 vagas) | Infantil: MXF Ferinha 49cc | 1 por inscrição infantil | R$ 5 cada |
+
+- Cada sorteio tem a própria numeração (os dois começam no número 1), o próprio caixa e o próprio resultado.
+- Na gestão, o topo das telas do sorteio tem o seletor **Adulto / Infantil**: escolha qual sorteio você está configurando.
+- **Antes de liberar, revise** em *Sorteio > Configurar*, nos dois sorteios: a data e a hora do sorteio e o regulamento (passo 3), o texto de apresentação e a foto da moto (passo 1). O sorteio infantil ainda está sem foto.
+- **Inscrição infantil:** confira os tamanhos de camiseta em *Camisetas*. Hoje estão Infantil 4 a 14 e Adulto P e M.
 - O número da autorização é opcional. Se você tiver, ele aparece na página do sorteio.
 
 ## 7. Liberar tudo (quando for a hora)
 
-1. **Inscrições:** em *Gestão > Eventos > 3º Trilhão > Editar*, desmarque **"Inscrições em breve (bloqueadas)"** e salve. A faixa "em breve" some do site e as inscrições abrem.
-2. **Números extras do sorteio:** em *Sorteio > Configurar > passo 4*, marque **"Abrir a venda de números pelo site"** e salve. Os números extras aparecem no formulário de inscrição e na página do sorteio.
+1. **Inscrições:** em *Gestão > Eventos > 3º Trilhão > Editar*, desmarque **"Inscrições em breve (bloqueadas)"** e salve.
+2. **Números extras:** em *Sorteio > Configurar > passo 4*, marque **"Abrir a venda de números pelo site"** e salve. Faça isso **nos dois sorteios**, Adulto e Infantil, trocando pelo seletor no topo.
 3. Faça uma inscrição de teste pelo celular e confira o pagamento.

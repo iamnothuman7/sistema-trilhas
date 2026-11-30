@@ -61,7 +61,7 @@
 {% block content %}
 {{ event_versions|json_script:"event-versions" }}
 <div class="story-studio" data-version="{{ selected_version.id }}" data-format="{{ selected_format|default:'story' }}">
-  {% if internal_editor %}<a class="public-back" href="{% url 'gestao:frames' event.id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar às molduras</a><section class="studio-panel"><h2>Crie a arte do piloto ou da equipe</h2><p>Adicione a foto, personalize os nomes e ajuste o enquadramento. Baixe o Story em alta qualidade. Fotos e artes ficam neste dispositivo.</p></section>{% endif %}
+  {% if internal_editor %}<a class="public-back" href="{% url 'gestao:frames' event.id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar às molduras</a><section class="studio-panel"><h2>Crie a arte do piloto ou da equipe</h2><p>Adicione a foto, personalize os nomes e ajuste o enquadramento. Baixe o Story e o Feed com a mesma foto. Fotos e artes ficam neste dispositivo.</p></section>{% endif %}
   {% if after_purchase %}<span hidden data-clear-registration-draft="{{ event.id }}"></span><section class="purchase-art-ready" aria-label="Inscrição confirmada"><h2>Pagamento confirmado. Você está dentro!</h2><p>Crie sua arte agora ou volte quando quiser pelo botão “Meu perfil” no topo. {{ registration_journey.message }}</p><div class="public-actions"><button class="public-button public-button--primary" id="photo-upload-shortcut" type="button">Criar minha arte: adicionar foto</button><a class="public-button public-button--secondary" href="{{ registration_journey.url }}" hx-boost="false">{{ registration_journey.label }}</a><a class="public-button public-button--secondary" href="{% url 'minha_conta:registration_pdf' selected_registration.id %}" hx-boost="false">Baixar comprovante PDF</a></div></section>{% endif %}
   <div class="studio-grid">
     <div>
@@ -69,8 +69,8 @@
         <img src="{{ selected_version.logo }}" alt="{{ event.title }}" class="logo-emblem">
         <div><span class="studio-eyebrow">Moldura oficial do evento</span><h1>A trilha começa com <span>você.</span></h1></div>
       </header>
-      {% if not internal_editor %}<p class="studio-description">Personalize seu story de piloto confirmado de <strong>{{ event.title }}</strong>. Escolha uma foto, ajuste o enquadramento e baixe em alta qualidade.</p>{% endif %}
-      {% if selected_version.feed_enabled %}<section class="studio-section" aria-label="Formato da arte"><h2 class="studio-section-title">1. Escolha o formato</h2><div class="format-options"><button type="button" class="format-option" data-art-format="story" aria-pressed="true"><strong>Story · 9:16</strong><small>1080 × 1920 px</small></button><button type="button" class="format-option" data-art-format="feed" aria-pressed="false"><strong>Feed · 4:5</strong><small>1080 × 1350 px</small></button></div></section>{% endif %}
+      {% if not internal_editor %}<p class="studio-description">Personalize seu story e seu post de feed de piloto confirmado de <strong>{{ event.title }}</strong>. Escolha uma foto, ajuste o enquadramento e baixe os dois formatos.</p>{% endif %}
+      {% if selected_version.feed_enabled %}<section class="studio-section" aria-label="Formato da arte"><h2 class="studio-section-title">1. Escolha o formato</h2><div class="format-options"><button type="button" class="format-option" data-art-format="story" aria-pressed="true"><strong>Story · 9:16</strong><small>1080 × 1920 px</small></button><button type="button" class="format-option" data-art-format="feed" aria-pressed="false"><strong>Feed · 3:4</strong><small>1080 × 1440 px</small></button></div></section>{% endif %}
       {% if internal_editor %}<section class="studio-panel">
         <h2 class="studio-section-title">{% if selected_version.feed_enabled %}2{% else %}1{% endif %}. Personalize a arte</h2>
         <div class="studio-field-grid">
@@ -96,7 +96,7 @@
       </section>
       <div class="studio-panel studio-tips">
         <div><strong>Escolha sua foto</strong><p>Sua foto é inserida com fundo natural na moldura oficial. Arraste e amplie para ajustar o melhor enquadramento.</p></div>
-        <div><strong>Baixe e compartilhe</strong><p>Baixe seu Story (1080 × 1920) em alta qualidade e poste nos seus stories.</p></div>
+        <div><strong>Baixe e compartilhe</strong><p>Baixe o Story (1080 × 1920), toque em Feed e baixe também (1080 × 1440). A foto continua no editor.</p></div>
       </div>{% endif %}
     </div>
     <div>
@@ -126,5 +126,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/photo-draft.js' %}?v=20261026"></script>
-<script src="{% static 'js/story_studio.js' %}?v=20261128-confirmado-v7"></script>
+<script src="{% static 'js/story_studio.js' %}?v=20261130-feed-v7"></script>
 {% endblock %}

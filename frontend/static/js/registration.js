@@ -66,27 +66,27 @@ document.addEventListener('DOMContentLoaded', function () {
                 + Number(shirt.selectedOptions[0]?.dataset.extraCents || 0);
         });
 
-        // Pontos extras do sorteio
-        const raffleInput = form.querySelector('[name="extra_raffle_qty"]');
-        if (raffleInput) {
-            const raffleQty = Number(raffleInput.value) || 0;
-            const table = JSON.parse(document.getElementById('raffle-price-table')?.textContent || '{}');
-            const raffleCents = raffleQty ? Number(table[String(raffleQty)] || 0) : 0;
-            cents += raffleCents;
+        // Números extras de cada sorteio (adulto e infantil)
+        const kinds = participants.map(function (p) { return p.querySelector('[name="participant_product[]"]')?.selectedOptions[0]?.dataset.kind || ''; });
+        form.querySelectorAll('[data-raffle-box]').forEach(function (box) {
+            const input = box.querySelector('[data-raffle-qty]');
+            const summary = box.querySelector('[data-raffle-summary]');
+            const kids = box.dataset.audience === 'INFANTIL';
+            const freeNumbers = box.dataset.free === '1' ? kinds.filter(function (k) { return kids ? k === 'INFANTIL' : k !== 'INFANTIL'; }).length : 0;
+            const qty = input ? (Number(input.value) || 0) : 0;
+            const table = input ? JSON.parse(document.getElementById(input.name)?.textContent || '{}') : {};
+            const extraCents = qty ? Number(table[String(qty)] || 0) : 0;
+            cents += extraCents;
             const unit = Number(table['1'] || 0);
-            const summary = document.getElementById('raffleExtraSummary');
+            const saving = unit * qty - extraCents;
+            const total = freeNumbers + qty;
             if (summary) {
-                const freeNumbers = document.getElementById('raffleCheckout')?.querySelector('.raffle-free-badge') ? participants.length : 0;
-                const totalNumbers = freeNumbers + raffleQty;
-                const saving = unit * raffleQty - raffleCents;
-                summary.textContent = raffleQty
-                    ? `${raffleQty} número${raffleQty > 1 ? 's' : ''} extra${raffleQty > 1 ? 's' : ''}: ${formatter.format(raffleCents / 100)}` +
-                      (saving > 0 ? ` (economia de ${formatter.format(saving / 100)})` : '') +
-                      ` · total de ${totalNumbers} número${totalNumbers > 1 ? 's' : ''} no sorteio.`
-                    : (freeNumbers ? `Sem extras: ${freeNumbers} número${freeNumbers > 1 ? 's' : ''} grátis no sorteio.` : 'Nenhum número extra escolhido.');
+                summary.textContent = qty
+                    ? `${qty} extra${qty > 1 ? 's' : ''}: ${formatter.format(extraCents / 100)}` + (saving > 0 ? ` (economia de ${formatter.format(saving / 100)})` : '') + ` · total de ${total} número${total > 1 ? 's' : ''} neste sorteio.`
+                    : (freeNumbers ? `${freeNumbers} número${freeNumbers > 1 ? 's' : ''} grátis neste sorteio.` : (input ? 'Nenhum número extra escolhido.' : ''));
             }
-            form.querySelectorAll('[data-raffle-pack]').forEach(chip => chip.classList.toggle('is-selected', Number(chip.dataset.rafflePack) === raffleQty));
-        }
+            box.querySelectorAll('[data-raffle-pack]').forEach(function (chip) { chip.classList.toggle('is-selected', Number(chip.dataset.rafflePack) === qty); });
+        });
 
         // Itens adicionais (AddOns)
         form.querySelectorAll('[data-addon-qty]').forEach(function (qtyInput) {
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('click', function (event) {
         const pack = event.target.closest('[data-raffle-pack]');
         if (pack) {
-            const qtyInput = document.getElementById('extraRaffleQty');
+            const qtyInput = document.getElementById(pack.dataset.target);
             if (qtyInput) {
                 const wanted = Number(pack.dataset.rafflePack) || 0;
                 qtyInput.value = Number(qtyInput.value) === wanted ? 0 : Math.min(wanted, Number(qtyInput.max) || wanted);

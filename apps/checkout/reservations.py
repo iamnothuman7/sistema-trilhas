@@ -181,24 +181,40 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
 
     first_registration = Registration.objects.filter(source_order_line__order=order).first()
 
-    # 3.1. Processar pontos extras do sorteio se solicitado
-    if extra_raffle_tickets > 0:
-        from apps.events.models_raffles import MotorcycleRaffle
+    # 3.1. Números extras: aceita um número (sorteio principal) ou {id_do_sorteio: quantidade}.
+    from apps.events.models_raffles import MotorcycleRaffle
+    if isinstance(extra_raffle_tickets, dict):
+        wanted = {str(key): int(value) for key, value in extra_raffle_tickets.items() if int(value or 0) > 0}
+    elif extra_raffle_tickets and extra_raffle_tickets > 0:
+        main = event.motorcycle_raffle
+        wanted = {str(main.pk): int(extra_raffle_tickets)} if main else {"": int(extra_raffle_tickets)}
+    else:
+        wanted = {}
+    if wanted:
         from apps.events.raffle_sales import price_cents as raffle_price_cents, reserve_online_capacity
-        raffle = MotorcycleRaffle.objects.select_for_update().filter(event=event).first()
-        if not raffle or not raffle.purchase_available:
-            raise ValidationError("A venda de números extras do sorteio não está aberta. Remova os números extras para continuar.")
-        if raffle:
-            raffle_total_price = raffle_price_cents(raffle, extra_raffle_tickets)
-            raffle_unit_price = raffle_total_price // extra_raffle_tickets
+        from apps.catalog.models import ProductKind
+        registrations = list(Registration.objects.filter(source_order_line__order=order).select_related("source_order_line__product"))
+        def kid(reg):
+            product = reg.source_order_line.product
+            return (reg.source_order_line.item_snapshot_json or {}).get("kind") == ProductKind.INFANTIL or (product and product.kind == ProductKind.INFANTIL)
+        for raffle_id, quantity in wanted.items():
+            raffle = MotorcycleRaffle.objects.select_for_update().filter(event=event, pk=raffle_id).first() if raffle_id else None
+            if not raffle or not raffle.purchase_available:
+                raise ValidationError("A venda de números extras do sorteio não está aberta. Remova os números extras para continuar.")
+            if quantity > 50:
+                raise ValidationError("Cada pedido aceita até 50 números extras por sorteio.")
+            # Extras do sorteio infantil ficam com a primeira criança do pedido; os demais, com o primeiro participante.
+            beneficiary = next((reg for reg in registrations if kid(reg)), None) if raffle.audience == "INFANTIL" else None
+            beneficiary = beneficiary or first_registration
+            raffle_total_price = raffle_price_cents(raffle, quantity)
+            raffle_unit_price = raffle_total_price // quantity
             gross_total += raffle_total_price
-            raffle_resource = reserve_online_capacity(raffle, extra_raffle_tickets)
-
+            raffle_resource = reserve_online_capacity(raffle, quantity)
             raffle_line = OrderLine.objects.create(
                 order=order,
                 raffle=raffle,
-                linked_registration_id=first_registration.pk if first_registration else None,
-                quantity=extra_raffle_tickets,
+                linked_registration_id=beneficiary.pk if beneficiary else None,
+                quantity=quantity,
                 unit_cents=raffle_unit_price,
                 net_cents=raffle_total_price,
                 intended_person_name=buyer["name"],
@@ -206,9 +222,9 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
                 intended_person_phone=buyer["phone"],
                 item_snapshot_json={
                     "kind": "RAFFLE",
-                    "product_name": f"Números Extras do Sorteio ({extra_raffle_tickets}x)",
+                    "product_name": f"Números Extras — {raffle.title} ({quantity}x)",
                     "price_cents": raffle_unit_price,
-                    "quantity": extra_raffle_tickets,
+                    "quantity": quantity,
                     "raffle_id": str(raffle.pk),
                     "title": raffle.title,
                 }
@@ -217,7 +233,7 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
                 resource=raffle_resource,
                 order_id=order.id,
                 order_line_id=raffle_line.id,
-                quantity=extra_raffle_tickets,
+                quantity=quantity,
                 status=HoldStatus.ACTIVE,
                 expires_at=hold_expires,
                 idempotency_key=f"HOLD-RAFFLE-{order.id}-{raffle_line.id}"

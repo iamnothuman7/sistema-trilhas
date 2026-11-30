@@ -19,7 +19,11 @@ def raffle_numbers(request,registration_id):
     from apps.payments.services import expire_stale_orders
     from apps.events.models import MotorcycleRaffle
     expire_stale_orders(event_id=reg.event_id)
-    raffle=get_object_or_404(MotorcycleRaffle,event=reg.event,is_public=True)
+    from apps.events.raffle_selection import raffle_for_registration
+    raffle=raffle_for_registration(reg)
+    if raffle is None or not raffle.is_public:
+        from django.http import Http404
+        raise Http404('Sorteio não encontrado.')
     status=200;quantity=request.POST.get('quantity','1')
     token=request.POST.get('request_token','')
     if request.method=='POST':

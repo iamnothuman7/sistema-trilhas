@@ -1,6 +1,6 @@
 {% extends 'gestao/base_gestao.html' %}{% load static trilhas_ui %}
 {% block title %}Sorteio da moto | {{ event.title }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261128-guiado">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261130-dois">{% endblock %}
 {% block gestao_header %}Sorteio da moto{% endblock %}
 {% block content %}
 <header class="page-heading"><div><h1>{{ raffle.title }}</h1><p>{{ raffle.motorcycle_count }} moto{{ raffle.motorcycle_count|pluralize }}{% if raffle.motorcycle_model %}: {{ raffle.motorcycle_model }}{% endif %} · {% if raffle.draw_at %}sorteio em {{ raffle.draw_at|date:'d/m/Y \à\s H:i' }}{% else %}data a definir{% endif %}</p></div>

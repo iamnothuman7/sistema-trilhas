@@ -1,6 +1,6 @@
 {% extends 'gestao/base_gestao.html' %}{% load static trilhas_ui %}
 {% block title %}{{ seller.name }} | Vendedores do sorteio{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261128-guiado">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261130-dois">{% endblock %}
 {% block gestao_header %}Vendedor do sorteio{% endblock %}
 {% block content %}
 <header class="page-heading"><div><h1>{{ seller.name }}</h1><p>{{ seller.contact|default:'Sem contato informado' }}{% if not seller.active %} · desativado{% endif %}</p></div>

@@ -5,7 +5,7 @@
     {% for format in frame_formats %}
     <article class="card official-frame-card" style="--frame-accent:{{ official_version.palette.yellow }};--frame-dark:{{ official_version.palette.navy }}">
       <a class="official-frame-thumb official-frame-thumb--{{ format.id }}" href="{% url 'gestao:official_frame_preview' event.id %}?formato={{ format.id }}" aria-label="Criar {{ format.label }} de {{ event.title }}">
-        <canvas data-frame-preview data-format="{{ format.id }}" width="1080" height="{% if format.id == 'feed' %}1350{% else %}1920{% endif %}" role="img" aria-label="Prévia oficial de {{ format.label }}: {{ event.title }}" aria-busy="true">Moldura oficial de {{ event.title }} — {{ format.label }}</canvas>
+        <canvas data-frame-preview data-format="{{ format.id }}" width="1080" height="{% if format.id == 'feed' %}1440{% else %}1920{% endif %}" role="img" aria-label="Prévia oficial de {{ format.label }}: {{ event.title }}" aria-busy="true">Moldura oficial de {{ event.title }} — {{ format.label }}</canvas>
       </a>
       <div class="official-frame-copy"><h3>{{ format.label }} · {{ format.ratio }}</h3><p>{{ format.dimensions }} px · Tema oficial do evento</p><div class="official-frame-actions"><a class="btn btn-primary" href="{% url 'gestao:official_frame_preview' event.id %}?formato={{ format.id }}"><i data-lucide="user-round" aria-hidden="true"></i>Criar {{ format.label }}</a><a class="btn btn-secondary" href="{% url 'gestao:official_frame_preview' event.id %}?formato={{ format.id }}&amp;tipo=equipe"><i data-lucide="users-round" aria-hidden="true"></i>Equipe confirmada</a></div></div>
     </article>

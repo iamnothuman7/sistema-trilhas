@@ -152,11 +152,11 @@ class RegistrationOfferTests(TestCase):
         self.assertContains(response, "R$ 120,00")
         self.assertNotContains(response, "R$ 180,00")
         self.assertNotContains(response, "R$ 60,00")
-        self.assertContains(response, "Cotas do sorteio")
+        self.assertContains(response, "Número extra")
         self.assertContains(response, "Em breve")
         self.assertContains(response, "Pagamento online em breve")
         self.assertNotContains(response, "Fazer inscrição")
-        self.assertContains(response, reverse("events:raffle", kwargs={"slug": self.event.slug}))
+        self.assertContains(response, reverse("events:raffle", kwargs={"slug": self.event.slug}) + "?sorteio=")
 
     def test_event_without_raffle_does_not_announce_one(self):
         response = self.client.get(reverse("events:detail", kwargs={"slug": self.event.slug}))

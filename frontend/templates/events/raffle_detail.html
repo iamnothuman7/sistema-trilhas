@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
 {% load trilhas_ui tz static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261125">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/raffle.css' %}?v=20261130-dois">{% endblock %}
 {% block title %}Sorteio de moto | {{ event.title }}{% endblock %}
 {% block content %}
 {% timezone event.timezone %}
 <div class="public-page public-page--narrow">
     <a href="{% url 'events:detail' slug=event.slug %}" class="public-back"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar ao evento</a>
     {% include 'events/_event_navigation.html' with current='raffle' %}
+    {% if event.public_raffles|length > 1 %}<nav class="raffle-switcher" aria-label="Escolher sorteio">{% for item in event.public_raffles %}<a class="raffle-switcher-item{% if raffle and item.pk == raffle.pk %} is-active{% endif %}" href="?sorteio={{ item.pk }}" {% if raffle and item.pk == raffle.pk %}aria-current="true"{% endif %}><span class="raffle-audience-badge raffle-audience-{{ item.audience|lower }}">Sorteio {{ item.get_audience_display|lower }}</span><strong>{{ item.motorcycle_model|default:item.title }}</strong><small>{% if item.quota_price_cents %}Número a partir de R$ {{ item.quota_price_cents|money }}{% else %}Valores em breve{% endif %}</small></a>{% endfor %}</nav>{% endif %}
     <header class="public-intro"><span class="public-eyebrow">{{ event.title }}</span><h1>{% if raffle %}{{ raffle.title }}{% else %}Sorteio de moto{% endif %}</h1><p>{% if raffle %}{% if public_winners %}O sorteio já foi realizado. Confira os ganhadores abaixo.{% elif raffle.registration_tickets_enabled %}Cada inscrição paga recebe 1 número grátis. Quem quiser mais chances pode comprar números extras.{% else %}Garanta seus números e concorra.{% endif %}{% else %}Nenhum sorteio divulgado para esta edição.{% endif %}</p></header>
     {% if raffle_preview %}<div class="alert alert-warning" role="status">Prévia da organização. Este rascunho ainda não está público.</div>{% endif %}
     {% if raffle %}
@@ -25,7 +26,7 @@
         {% if public_winners %}
         {% elif raffle.purchase_available %}
         <div class="public-actions" style="margin-top: 16px;">
-            <a class="public-button public-button--primary" style="background: #ea580c; font-size: 1.1rem; padding: 14px 24px; display: inline-flex; align-items: center; gap: 8px;" href="{% url 'events:raffle_buy' slug=event.slug %}">
+            <a class="public-button public-button--primary" style="background: #ea580c; font-size: 1.1rem; padding: 14px 24px; display: inline-flex; align-items: center; gap: 8px;" href="{% url 'events:raffle_buy' slug=event.slug %}?sorteio={{ raffle.pk }}">
                 <i data-lucide="ticket" style="width: 20px; height: 20px;"></i> Comprar números da sorte <i data-lucide="arrow-right" aria-hidden="true"></i>
             </a>
         </div>
@@ -45,7 +46,7 @@
         <h2>Tenho interesse</h2><p>Deixe seu interesse registrado para a organização. Esse registro não garante participação no sorteio.</p>
         {% if request.user.is_authenticated %}
         <form method="post" action="{% url 'events:raffle_interest' slug=event.slug %}">
-            {% csrf_token %}
+            {% csrf_token %}<input type="hidden" name="sorteio" value="{{ raffle.pk }}">
             {% if interest_form.errors %}<div class="alert alert-error" role="alert">Confirme o aceite abaixo para registrar seu interesse.</div>{% endif %}
             <label class="public-checkbox" for="{{ interest_form.consent.id_for_label }}">{{ interest_form.consent }}<span>{{ interest_form.consent.label }}</span></label>
             <div class="public-actions"><button type="submit" class="public-button public-button--primary">Registrar meu interesse<i data-lucide="arrow-right" aria-hidden="true"></i></button></div>

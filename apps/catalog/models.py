@@ -5,6 +5,7 @@ from apps.core.utils import cents_to_reais
 
 class ProductKind(models.TextChoices):
     PILOTO = "PILOTO", "Piloto Completo"
+    INFANTIL = "INFANTIL", "Piloto Infantil"
     ACOMPANHANTE = "ACOMPANHANTE", "Acompanhante / Garupa"
     APOIO = "APOIO", "Equipe de Apoio / Mecânico"
     EXPEDICAO_VIP = "EXPEDICAO_VIP", "Pacote Expedição VIP"

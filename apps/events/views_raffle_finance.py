@@ -1,4 +1,5 @@
 from .raffle_results import eligible_tickets
+from .raffle_selection import selected_raffle, selected_raffle_or_404
 """The raffle view reads the same ledger as the event's general finance."""
 import csv
 from urllib.parse import urlencode
@@ -24,10 +25,12 @@ from .raffle_sales import seller_summaries
 @require_GET
 def raffle_finance(request,event_id):
     event=request.management_event
-    raffle=get_object_or_404(MotorcycleRaffle,event=event)
+    raffle=selected_raffle_or_404(request,event)
     form=DateRangeForm(request.GET)
     valid=form.is_valid()
-    entries=FinancialEntry.objects.filter(event=event).filter(Q(raffle=raffle)|Q(kind__in=[K.RECEITA_SORTEIO,K.ESTORNO_SORTEIO]))
+    # Lançamentos deste sorteio; os antigos sem sorteio marcado ficam com o sorteio principal (adulto).
+    loose=Q(kind__in=[K.RECEITA_SORTEIO,K.ESTORNO_SORTEIO],raffle__isnull=True) if event.motorcycle_raffle and raffle.pk==event.motorcycle_raffle.pk else Q(pk__in=[])
+    entries=FinancialEntry.objects.filter(event=event).filter(Q(raffle=raffle)|loose)
     expenses=Expense.objects.filter(event=event,raffle=raffle,status=ExpenseStatus.PENDING)
     if valid:
         start,end=form.cleaned_data['date_start'],form.cleaned_data['date_end']

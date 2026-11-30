@@ -139,6 +139,8 @@ def registration_detail(request, registration_id):
     context["journey"] = registration_journey(reg, request.user, context)
     from apps.checkout.addons import eligible_registrations
     context['can_buy_addons'] = eligible_registrations(request.user).filter(pk=reg.pk).exists()
+    from apps.events.raffle_selection import raffle_for_registration
+    context['reg_raffle'] = raffle_for_registration(reg)
     return render(request, "registrations/registration_detail.html", context)
 
 

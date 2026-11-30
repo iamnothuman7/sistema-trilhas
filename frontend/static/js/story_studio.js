@@ -35,7 +35,8 @@
     const WIDTH = 1080;
     let activeFormat = (canvas.dataset.format || studio?.dataset.format) === 'feed' ? 'feed' : 'story';
     const feedDisabled = () => activeVersion?.feed_enabled === false;
-    let HEIGHT = activeFormat === 'feed' ? 1350 : 1920;
+    const FEED_HEIGHT = 1440; // feed 3:4 (arte Piloto confirmado v7)
+    let HEIGHT = activeFormat === 'feed' ? FEED_HEIGHT : 1920;
     const formatButtons = previewOnly ? [] : [...document.querySelectorAll('[data-art-format]')];
     const versionsEl = document.getElementById(previewOnly ? 'frame-catalog-version' : 'event-versions');
     const versions = versionsEl ? (previewOnly ? [JSON.parse(versionsEl.textContent)] : JSON.parse(versionsEl.textContent)) : [];
@@ -135,7 +136,7 @@
       if (centerButton) centerButton.disabled = isBusy;
 
       const formatLabel = document.querySelector('.studio-format');
-      if (formatLabel) formatLabel.textContent = activeFormat === 'feed' ? '4:5' : '9:16';
+      if (formatLabel) formatLabel.textContent = activeFormat === 'feed' ? '3:4' : '9:16';
 
       if (uploadButton) uploadButton.disabled = isBusy;
       if (changeButton) { changeButton.disabled = isBusy; changeButton.hidden = !hasPhoto; }
@@ -147,7 +148,7 @@
       if (downloadLabel) {
         downloadLabel.textContent = state.exporting
           ? 'Gerando PNG Alta Definição…'
-          : `Baixar ${activeFormat === 'feed' ? 'Feed (1080 × 1350)' : 'Story (1080 × 1920)'}`;
+          : `Baixar ${activeFormat === 'feed' ? 'Feed (1080 × 1440)' : 'Story (1080 × 1920)'}`;
       }
       if (zoomInput) {
         zoomInput.disabled = isBusy || !hasPhoto;
@@ -517,7 +518,7 @@
       PILOT_BOX = activeLayout.pilot_box;
       TEAM_BOX = activeLayout.team_box;
       CITY_BOX = activeLayout.city_box;
-      HEIGHT = activeFormat === 'feed' ? 1350 : 1920;
+      HEIGHT = activeFormat === 'feed' ? (activeLayout.height || FEED_HEIGHT) : 1920;
       canvas.width = WIDTH;
       canvas.height = HEIGHT;
       canvas.style.setProperty('--art-ratio', `1080/${HEIGHT}`);
@@ -649,7 +650,7 @@
       loadEditionArtwork();
       render();
       syncControls();
-      announce(`${format === 'feed' ? 'Feed (1080 × 1350)' : 'Story (1080 × 1920)'} selecionado. ${state.photo ? 'Sua foto foi mantida.' : 'Adicione sua foto para começar.'}`);
+      announce(`${format === 'feed' ? 'Feed (1080 × 1440)' : 'Story (1080 × 1920)'} selecionado. ${state.photo ? 'Sua foto foi mantida.' : 'Adicione sua foto para começar.'}`);
     }));
 
     function downloadBlob(blob, filename) {

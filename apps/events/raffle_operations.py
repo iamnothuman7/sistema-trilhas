@@ -16,7 +16,13 @@ def _next_digital_number(raffle):
 @transaction.atomic
 def issue_registration_ticket(reg):
     if reg.commercial_state != 'ACTIVE' or reg.source_order_line.order.status != 'PAID': return None
-    raffle=MotorcycleRaffle.objects.select_for_update().filter(event_id=reg.event_id,registration_tickets_enabled=True).first()
+    from apps.catalog.models import ProductKind
+    line = reg.source_order_line
+    kind = (line.item_snapshot_json or {}).get("kind") or (line.product.kind if line.product else "")
+    audience = MotorcycleRaffle.Audience.INFANTIL if kind == ProductKind.INFANTIL else MotorcycleRaffle.Audience.ADULTO
+    raffle=MotorcycleRaffle.objects.select_for_update().filter(event_id=reg.event_id,registration_tickets_enabled=True,audience=audience).first()
+    if not raffle and audience == MotorcycleRaffle.Audience.ADULTO:
+        raffle=MotorcycleRaffle.objects.select_for_update().filter(event_id=reg.event_id,registration_tickets_enabled=True).first()
     if not raffle: return None
     if hasattr(raffle,'result') or reg.archived_at or reg.source_order_line.order.is_test:return None
     existing=RaffleTicket.objects.filter(registration=reg).first()
@@ -58,8 +64,10 @@ def confirmed_registration_tickets(reg):
     from django.db.models import Q
     if reg.commercial_state!='ACTIVE' or reg.source_order_line.order.status!='PAID':return RaffleTicket.objects.none()
     from .raffle_results import eligible_tickets
-    raffle=MotorcycleRaffle.objects.filter(event_id=reg.event_id).first()
-    return eligible_tickets(raffle).filter(Q(registration=reg)|Q(beneficiary_registration=reg)).order_by('number') if raffle else RaffleTicket.objects.none()
+    tickets=RaffleTicket.objects.none()
+    for raffle in MotorcycleRaffle.objects.filter(event_id=reg.event_id):
+        tickets=tickets|eligible_tickets(raffle).filter(Q(registration=reg)|Q(beneficiary_registration=reg))
+    return tickets.order_by('raffle__audience','number')
 
 
 @transaction.atomic

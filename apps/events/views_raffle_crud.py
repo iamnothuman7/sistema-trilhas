@@ -15,6 +15,7 @@ from apps.finance.views_crud import form_page,style
 from apps.finance.forms import parse_amount_cents
 from apps.finance.models import FinancialEntry,FinancialEntryKind
 from .models import Event,MotorcycleRaffle,RaffleSalesPoint,RaffleTicket
+from .raffle_selection import selected_raffle, selected_raffle_or_404
 
 
 class PointForm(forms.ModelForm):
@@ -78,7 +79,7 @@ def raffle_ticket_editor(request,event_id,ticket_id,remove=False):
     destination='gestao:raffle_operations' if can_manage_event(request.user,event,'events') else 'gestao:raffle_finance'
     with transaction.atomic():
         Event.objects.select_for_update().get(pk=event.pk)
-        raffle=get_object_or_404(MotorcycleRaffle.objects.select_for_update(),event=event)
+        raffle=selected_raffle_or_404(request,event,lock=True)
         row=get_object_or_404(RaffleTicket.objects.select_for_update(),raffle=raffle,pk=ticket_id,source='PAPER')
         version=record_version(row);before={'name':row.buyer_name,'phone':row.buyer_phone,'point':str(row.point_id),'amount':row.amount_cents}
         form=TicketRemoveForm(request.POST if request.method=='POST' else None,initial={'version':version}) if remove else TicketForm(request.POST if request.method=='POST' else None,instance=row)

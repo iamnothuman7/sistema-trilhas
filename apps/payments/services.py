@@ -82,7 +82,8 @@ def _validate(payment, charge, gateway):
 
 def _ledger(order, payment_id, kind, amount, suffix, description):
     if amount:
-        raffle_id=order.lines.filter(raffle__isnull=False).values_list('raffle_id',flat=True).first()
+        # Tarifa só vai para o caixa do sorteio quando o pedido é apenas de números do sorteio.
+        raffle_id=order.lines.filter(raffle__isnull=False).values_list('raffle_id',flat=True).first() if order.is_raffle_purchase else None
         FinancialEntry.objects.create(event=order.event, order=order, raffle_id=raffle_id, kind=kind,
             amount_cents_signed=amount, source_reference=f"MP-{payment_id}-{suffix}"[:150], description=description)
 
@@ -97,7 +98,9 @@ def _ledger_split(order, payment_id, amount, suffix, description, refund=False):
     groups = {}
     for line in order.lines.all():
         if line.raffle_id:
-            key = (FinancialEntryKind.ESTORNO_SORTEIO if refund else FinancialEntryKind.RECEITA_SORTEIO, line.raffle_id, "RAFFLE")
+            # Um grupo por sorteio (adulto/infantil); o código de referência leva o início do id para não repetir.
+            key = (FinancialEntryKind.ESTORNO_SORTEIO if refund else FinancialEntryKind.RECEITA_SORTEIO, line.raffle_id,
+                   "RAFFLE" if order.lines.filter(raffle__isnull=False).values("raffle_id").distinct().count() == 1 else f"RAFFLE-{str(line.raffle_id)[:8]}")
         elif line.addon_id:
             key = (FinancialEntryKind.REEMBOLSO if refund else FinancialEntryKind.RECEITA_ADICIONAL, None, "ADDON")
         else:

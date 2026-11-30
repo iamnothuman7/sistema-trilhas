@@ -14,13 +14,14 @@ from django.views.decorators.http import require_GET, require_http_methods
 from apps.core.permissions import can_manage_event, management_required
 from apps.finance.forms import parse_amount_cents
 from .models_raffles import MotorcycleRaffle, RaffleSalesPoint, RaffleSellerSettlement, RaffleTicket
+from .raffle_selection import selected_raffle, selected_raffle_or_404
 from .raffle_results import eligible_tickets
 from .raffle_sales import (MAX_PER_SALE, price_cents, price_options, record_seller_sale, record_settlement,
                            seller_sales_blockers, seller_summaries, void_seller_sale, whatsapp_message, online_remaining)
 
 
 def _raffle(request):
-    return get_object_or_404(MotorcycleRaffle.objects.select_related("event"), event=request.management_event)
+    return selected_raffle_or_404(request, request.management_event)
 
 
 def _digits(phone):
@@ -35,7 +36,7 @@ def _digits(phone):
 @require_GET
 def raffle_overview(request, event_id):
     event = request.management_event
-    raffle = MotorcycleRaffle.objects.filter(event=event).first()
+    raffle = selected_raffle(request, event)
     if not raffle:
         return redirect("gestao:raffle_management", event_id=event.pk)
     eligible = eligible_tickets(raffle)

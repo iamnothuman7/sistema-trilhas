@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 from apps.core.permissions import management_required
 from .models_raffles import MotorcycleRaffle,RaffleResult
+from .raffle_selection import selected_raffle, selected_raffle_or_404
 from .raffle_results import record_draw_result,eligible_tickets
 
 
@@ -30,7 +31,7 @@ class ResultForm(forms.Form):
 @never_cache
 @require_http_methods(['GET','POST'])
 def raffle_result(request,event_id):
-    raffle=get_object_or_404(MotorcycleRaffle,event=request.management_event)
+    raffle=selected_raffle_or_404(request,request.management_event)
     form=ResultForm(request.POST if request.method=='POST' else None)
     if request.method=='POST' and form.is_valid():
         try:result,created=record_draw_result(raffle=raffle,actor=request.user,request=request,**form.cleaned_data)

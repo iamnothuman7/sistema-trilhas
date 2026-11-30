@@ -17,7 +17,13 @@ RAFFLE_INTEREST_CONSENT = (
 
 class MotorcycleRaffle(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    event = models.OneToOneField("events.Event", on_delete=models.CASCADE, related_name="motorcycle_raffle")
+    class Audience(models.TextChoices):
+        ADULTO = 'ADULTO', 'Adulto'
+        INFANTIL = 'INFANTIL', 'Infantil'
+
+    event = models.ForeignKey("events.Event", on_delete=models.CASCADE, related_name="motorcycle_raffles")
+    audience = models.CharField('Público do sorteio', max_length=10, choices=Audience.choices, default=Audience.ADULTO,
+        help_text='Inscrições infantis ganham o número grátis no sorteio infantil; as demais, no sorteio adulto.')
     title = models.CharField("Título", max_length=160, default="Sorteio de moto")
     motorcycle_model = models.CharField("Moto / modelo", max_length=200, blank=True)
     description = models.TextField("Apresentação", blank=True)
@@ -45,10 +51,12 @@ class MotorcycleRaffle(models.Model):
 
     class Meta:
         verbose_name = "Sorteio de moto em preparação"
+        ordering = ['audience']
         verbose_name_plural = "Sorteios de moto"
         constraints = [
             models.CheckConstraint(condition=models.Q(quota_price_cents__isnull=True) | models.Q(quota_price_cents__gt=0), name="raffle_price_positive_or_null"),
             models.CheckConstraint(condition=models.Q(quota_quantity__isnull=True) | models.Q(quota_quantity__gt=0), name="raffle_quantity_positive_or_null"),
+            models.UniqueConstraint(fields=['event', 'audience'], name='one_raffle_per_audience'),
         ]
 
     def __str__(self):

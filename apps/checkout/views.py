@@ -74,14 +74,22 @@ def _registration_context(request, event, products, active_lots):
     from apps.catalog.models import AddOn
     from apps.events.models import MotorcycleRaffle
     available_addons = list(AddOn.objects.filter(event=event, active=True))
-    raffle = MotorcycleRaffle.objects.filter(event=event, is_public=True).first()
-    raffle_price_table = {}
-    raffle_packages = []
-    if raffle and raffle.purchase_available:
-        from apps.events.raffle_sales import price_cents as raffle_price_cents, online_remaining, price_options
-        remaining = online_remaining(raffle)
-        raffle_price_table = {q: raffle_price_cents(raffle, q) for q in range(1, min(50, remaining if remaining is not None else 50) + 1)}
-        raffle_packages = [row for row in price_options(raffle) if row["qty"] > 1 and row["qty"] in raffle_price_table]
+    from apps.events.raffle_sales import price_cents as raffle_price_cents, online_remaining, price_options
+    raffle_sections = []
+    for item in MotorcycleRaffle.objects.filter(event=event, is_public=True).order_by("audience"):
+        if not (item.registration_tickets_enabled or item.purchase_available):
+            continue
+        table, packs = {}, []
+        if item.purchase_available:
+            remaining = online_remaining(item)
+            table = {q: raffle_price_cents(item, q) for q in range(1, min(50, remaining if remaining is not None else 50) + 1)}
+            packs = [row for row in price_options(item) if row["qty"] > 1 and row["qty"] in table]
+        posted = request.POST.get(f"extra_raffle_qty__{item.pk}", "0") if request.method == "POST" else "0"
+        raffle_sections.append({"raffle": item, "price_table": table, "packages": packs, "unit_cents": table.get(1),
+                                "field": f"extra_raffle_qty__{item.pk}", "value": posted})
+    raffle = raffle_sections[0]["raffle"] if raffle_sections else None
+    raffle_price_table = raffle_sections[0]["price_table"] if raffle_sections else {}
+    raffle_packages = raffle_sections[0]["packages"] if raffle_sections else []
     return {"event": event, "products": products, "active_lots": active_lots, "shirt_options": shirt_options, "vehicle_choices": VehicleType.choices,
             # Padrão: quem compra também participa (evita digitar nome/CPF/e-mail/WhatsApp duas vezes).
             "buyer_is_participant": request.POST.get("buyer_is_participant") == "on" if request.method == "POST" else True,
@@ -90,6 +98,7 @@ def _registration_context(request, event, products, active_lots):
             "payments_available": not MercadoPagoGateway().configuration_issues(),
             "available_addons": available_addons,
             "raffle": raffle, "raffle_price_table": raffle_price_table, "raffle_packages": raffle_packages,
+            "raffle_sections": raffle_sections,
             "raffle_unit_cents": raffle_price_table.get(1)}
 
 
@@ -247,11 +256,22 @@ def start_registration(request, event_slug):
 
         # Pontos extras do sorteio e itens adicionais
         from apps.catalog.models import AddOn
-        extra_raffle_qty = 0
+        # Números extras por sorteio: campos extra_raffle_qty__<id>; extra_raffle_qty (antigo) = sorteio principal.
+        extra_raffle_qty = {}
+        for key, raw in request.POST.items():
+            if key.startswith("extra_raffle_qty__"):
+                try:
+                    qty = max(0, min(50, int(raw)))
+                except (ValueError, TypeError):
+                    qty = 0
+                if qty:
+                    extra_raffle_qty[key.split("__", 1)[1]] = qty
         try:
-            extra_raffle_qty = max(0, min(50, int(request.POST.get("extra_raffle_qty", 0))))
+            legacy_qty = max(0, min(50, int(request.POST.get("extra_raffle_qty", 0))))
         except (ValueError, TypeError):
-            extra_raffle_qty = 0
+            legacy_qty = 0
+        if legacy_qty and event.motorcycle_raffle:
+            extra_raffle_qty.setdefault(str(event.motorcycle_raffle.pk), legacy_qty)
 
         selected_addons = []
         for addon in AddOn.objects.filter(event=event, active=True):

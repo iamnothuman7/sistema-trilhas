@@ -38,7 +38,8 @@ def reserve_raffle_numbers(*,registration_id,user,quantity,request_key,rules_acc
     if previous:
         if previous.request_hash!=digest or previous.order.purchaser_user_id!=user.pk:raise ValidationError('Atualize o formulário antes de continuar.')
         return previous.order
-    raffle=MotorcycleRaffle.objects.filter(event=reg.event).first()
+    from apps.events.raffle_selection import raffle_for_registration
+    raffle=raffle_for_registration(reg)
     if not raffle or not raffle.purchase_available:raise ValidationError('A venda de números extras ainda não está aberta para este evento.')
     resource,_=CapacityResource.objects.select_for_update().get_or_create(event=reg.event,type='RAFFLE_TOTAL',reference_id=str(raffle.pk),defaults={'capacity_total':raffle.quota_quantity})
     resource.capacity_total=raffle.quota_quantity

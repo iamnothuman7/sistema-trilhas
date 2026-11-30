@@ -111,7 +111,7 @@
         <a class="public-button public-button--primary" href="{% url 'events:raffle' slug=event.slug %}">Ver página do sorteio</a>
     </section>
     {% else %}
-    <form method="post" id="raffleBuyForm">
+    <form method="post" id="raffleBuyForm"><input type="hidden" name="sorteio" value="{{ raffle.pk }}">
         {% csrf_token %}
 
         <!-- Seção 1: Escolha da Quantidade / Combos -->

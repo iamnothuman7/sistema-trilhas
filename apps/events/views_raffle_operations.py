@@ -18,6 +18,7 @@ from apps.core.utils import log_audit
 from apps.finance.forms import parse_amount_cents
 from apps.finance.models import FinancialEntry, FinancialEntryKind
 from .models_raffles import MotorcycleRaffle, RaffleTicket, RaffleSalesPoint
+from .raffle_selection import selected_raffle, selected_raffle_or_404
 from .raffle_operations import create_paper_batch, record_paper_ticket
 
 
@@ -30,7 +31,7 @@ def tickets_for_event(raffle):
 @never_cache
 @require_http_methods(['GET','POST'])
 def raffle_operations(request, event_id):
-    raffle=get_object_or_404(MotorcycleRaffle,event=request.management_event)
+    raffle=selected_raffle_or_404(request,request.management_event)
     status = 200
     if request.method=='POST':
         try:
@@ -140,7 +141,7 @@ def raffle_operations(request, event_id):
 @never_cache
 @require_GET
 def raffle_print(request, event_id):
-    raffle=get_object_or_404(MotorcycleRaffle,event=request.management_event)
+    raffle=selected_raffle_or_404(request,request.management_event)
     globo=request.GET.get('formato')=='globo'
     tickets=tickets_for_event(raffle).filter(state='SOLD') if globo else raffle.tickets.filter(source='PAPER').exclude(state='VOID')
     # Every confirmed entry must reach the draw. Loading only the two fields

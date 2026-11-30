@@ -881,7 +881,7 @@ def frame_management(request, event_id):
         "custom_templates": custom_templates,
         "frame_formats": [
             {"id": "story", "label": "Story", "dimensions": "1080 × 1920", "ratio": "9:16"},
-            {"id": "feed", "label": "Feed", "dimensions": "1080 × 1350", "ratio": "4:5"},
+            {"id": "feed", "label": "Feed", "dimensions": "1080 × 1440", "ratio": "3:4"},
         ],
     })
 

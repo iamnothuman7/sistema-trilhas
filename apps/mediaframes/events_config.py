@@ -14,8 +14,8 @@ from django.utils.text import slugify
 
 DEFAULT_VERSION = "trilhao-fogo"
 STORY_ART = "img/frames/piloto-confirmado-story-2027-v7.webp"
-# Feed desativado por enquanto: a arte nova existe só no formato Story.
-FEED_ENABLED = False
+FEED_ART = "img/frames/piloto-confirmado-feed-2027-v7.webp"
+FEED_ENABLED = True
 
 BASE_LAYOUT = {
     "kind": "event",
@@ -156,7 +156,7 @@ def get_event_versions(event=None):
         version.update(details)
         story_art = static(STORY_ART)
         version["overlay_story"] = story_art
-        version["overlay_feed"] = static("img/frames/frame_feed_2027.png")
+        version["overlay_feed"] = static(FEED_ART)
         version["background_art"] = story_art
         version["layout"]["overlay"] = story_art
         version["feed_enabled"] = FEED_ENABLED
@@ -166,12 +166,14 @@ def get_event_versions(event=None):
                 version["label"] = "Moldura Oficial 2027"
         version["feed_layout"] = {
             **deepcopy(version["layout"]),
-            "photo": {"x": 167, "y": 189, "width": 746, "height": 690},
-            "cut": 22,
-            "pilot_box": {"x": 265, "y": 1032, "max_width": 670, "font_size": 34},
-            "team_box": {"x": 270, "y": 1111, "max_width": 665, "font_size": 30},
-            "city_box": None,
-            "overlay": static("img/frames/frame_feed_2027.png"),
+            # Arte "Piloto confirmado" v7 em 3:4 (1080 × 1440), medida na arte enviada.
+            "height": 1440,
+            "photo": {"x": 87, "y": 282, "width": 907, "height": 614},
+            "cut": 0,
+            "pilot_box": {"x": 152, "y": 1032, "max_width": 800, "font_size": 52},
+            "city_box": {"x": 170, "y": 1153, "max_width": 340, "font_size": 38},
+            "team_box": {"x": 607, "y": 1153, "max_width": 355, "font_size": 38},
+            "overlay": static(FEED_ART),
             "pop_out": 0,
         }
         version["filename"] = f"eu-vou-{event_slug}-{version['id']}.png"

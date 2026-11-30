@@ -22,7 +22,7 @@ def is_pilot(reg):
     # Purchase snapshots take precedence over later catalog edits.
     snapshot = reg.source_order_line.item_snapshot_json or {}
     kind = snapshot.get("kind") or (reg.source_order_line.product.kind if reg.source_order_line.product else "")
-    return kind == ProductKind.PILOTO
+    return kind in (ProductKind.PILOTO, ProductKind.INFANTIL)
 
 
 def available_pilot_art(user, *, event=None):

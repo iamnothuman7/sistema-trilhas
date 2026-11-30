@@ -67,6 +67,11 @@
 .raffle-extra-summary { margin: 0; font-weight: 600; }
 .raffle-extra-soon { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
 .raffle-extra-soon svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+.raffle-audience-badge { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+.raffle-audience-adulto { background: rgba(234,88,12,.18); color: #fdba74; border: 1px solid rgba(234,88,12,.4); }
+.raffle-audience-infantil { background: rgba(56,189,248,.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,.4); }
+.raffle-extra-head small { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: #4ade80; }
+.raffle-extra-head small svg { width: 14px; height: 14px; }
 
 /* Card de Produtos Oficiais */
 .addons-checkout-list {
@@ -290,40 +295,42 @@
             </div>
         </section>
 
-        <!-- Seção: Sorteio da Moto - número grátis + números extras opcionais -->
-        {% if raffle and raffle.registration_tickets_enabled or raffle_price_table %}
+        <!-- Seção: Sorteios (adulto e infantil) - número grátis + números extras opcionais -->
+        {% if raffle_sections %}
         <section class="registration-card raffle-checkout-card" id="raffleCheckout">
             <header class="card-header">
                 <div>
-                    <h2 class="raffle-checkout-title"><i data-lucide="ticket" aria-hidden="true"></i> Sorteio da Moto{% if raffle.motorcycle_model %} · {{ raffle.motorcycle_model }}{% endif %}</h2>
-                    <span class="registration-caption">{% if raffle_price_table %}Quer aumentar suas chances? Escolha números extras abaixo. É opcional.{% else %}Sua inscrição já participa do sorteio.{% endif %}</span>
+                    <h2 class="raffle-checkout-title"><i data-lucide="ticket" aria-hidden="true"></i> Sorteio{{ raffle_sections|length|pluralize:"s" }} das motos</h2>
+                    <span class="registration-caption">Cada inscrição paga ganha 1 número grátis no sorteio do seu público. Números extras são opcionais.</span>
                 </div>
             </header>
-            {% if raffle.registration_tickets_enabled %}
-            <div class="raffle-free-row">
-                <span class="raffle-free-badge"><i data-lucide="gift" aria-hidden="true"></i> 1 número grátis por inscrição</span>
-                <p>Cada inscrição paga ganha automaticamente 1 número da sorte. Você recebe o número assim que o pagamento for aprovado.</p>
-            </div>
-            {% endif %}
-            {% if raffle_price_table %}
-            <div class="raffle-extra-box">
+            {% for section in raffle_sections %}{% with r=section.raffle %}
+            <div class="raffle-extra-box" data-raffle-box data-audience="{{ r.audience }}" data-free="{{ r.registration_tickets_enabled|yesno:'1,0' }}">
                 <div class="raffle-extra-head">
-                    <div><strong>Números extras</strong><small>R$ {{ raffle_unit_cents|money }} cada{% if raffle_packages %} · ou pacotes com desconto{% endif %}</small></div>
-                    <div class="custom-stepper">
-                        <button type="button" class="btn-stepper" data-step-target="extraRaffleQty" data-delta="-1" aria-label="Diminuir números extras">−</button>
-                        <input type="number" id="extraRaffleQty" name="extra_raffle_qty" min="0" max="{{ raffle_price_table|length }}" value="{{ request.POST.extra_raffle_qty|default:'0' }}" readonly aria-label="Quantidade de números extras">
-                        <button type="button" class="btn-stepper" data-step-target="extraRaffleQty" data-delta="1" aria-label="Aumentar números extras">+</button>
+                    <div>
+                        <span class="raffle-audience-badge raffle-audience-{{ r.audience|lower }}">{% if r.audience == 'INFANTIL' %}Sorteio infantil{% else %}Sorteio adulto{% endif %}</span>
+                        <strong>{{ r.motorcycle_model|default:r.title }}</strong>
+                        {% if r.registration_tickets_enabled %}<small><i data-lucide="gift" aria-hidden="true"></i> 1 número grátis por inscrição {% if r.audience == 'INFANTIL' %}infantil{% else %}de piloto{% endif %}</small>{% endif %}
                     </div>
+                    {% if section.price_table %}<div class="custom-stepper">
+                        <button type="button" class="btn-stepper" data-step-target="extra-{{ r.pk }}" data-delta="-1" aria-label="Diminuir números extras">−</button>
+                        <input type="number" id="extra-{{ r.pk }}" name="{{ section.field }}" min="0" max="{{ section.price_table|length }}" value="{{ section.value|default:'0' }}" readonly aria-label="Números extras do {{ r.title }}" data-raffle-qty>
+                        <button type="button" class="btn-stepper" data-step-target="extra-{{ r.pk }}" data-delta="1" aria-label="Aumentar números extras">+</button>
+                    </div>{% endif %}
                 </div>
-                {% if raffle_packages %}<div class="raffle-package-chips" role="group" aria-label="Pacotes com desconto">
-                    {% for pack in raffle_packages %}<button type="button" class="raffle-package-chip" data-raffle-pack="{{ pack.qty }}"><strong>{{ pack.qty }} números</strong><span>R$ {{ pack.cents|money }}</span>{% if pack.economy_cents %}<small>economize R$ {{ pack.economy_cents|money }}</small>{% endif %}</button>{% endfor %}
+                {% if section.price_table %}
+                <p class="registration-caption">Números extras: R$ {{ section.unit_cents|money }} cada{% if section.packages %} ou em pacote com desconto{% endif %}.</p>
+                {% if section.packages %}<div class="raffle-package-chips" role="group" aria-label="Pacotes com desconto">
+                    {% for pack in section.packages %}<button type="button" class="raffle-package-chip" data-raffle-pack="{{ pack.qty }}" data-target="extra-{{ r.pk }}"><strong>{{ pack.qty }} números</strong><span>R$ {{ pack.cents|money }}</span>{% if pack.economy_cents %}<small>economize R$ {{ pack.economy_cents|money }}</small>{% endif %}</button>{% endfor %}
                 </div>{% endif %}
-                <p class="raffle-extra-summary" id="raffleExtraSummary" aria-live="polite">Nenhum número extra escolhido.</p>
-                <p class="registration-caption">Os números extras ficam com o primeiro participante do pedido e entram no valor total abaixo.</p>
-            </div>{{ raffle_price_table|json_script:"raffle-price-table" }}
-            {% elif raffle.registration_tickets_enabled %}
-            <p class="registration-caption raffle-extra-soon"><i data-lucide="clock" aria-hidden="true"></i> A venda de números extras abre em breve. Você poderá comprar depois pela página do sorteio ou na sua área do participante.</p>
-            {% endif %}
+                {{ section.price_table|json_script:section.field }}
+                {% else %}
+                <p class="registration-caption raffle-extra-soon"><i data-lucide="clock" aria-hidden="true"></i> A venda de números extras deste sorteio abre em breve.</p>
+                {% endif %}
+                <p class="raffle-extra-summary" data-raffle-summary aria-live="polite"></p>
+            </div>
+            {% endwith %}{% endfor %}
+            <p class="registration-caption">Números extras do sorteio infantil ficam com a primeira criança do pedido; os do adulto, com o primeiro participante.</p>
         </section>
         {% endif %}
 
@@ -476,4 +483,4 @@
     {% endif %}
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/registration.js' %}?v=20261130-sorteio" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/registration.js' %}?v=20261130-dois-sorteios" defer></script>{% endblock %}
