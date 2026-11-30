@@ -49,3 +49,7 @@
 .coming-soon-banner .container { display: flex; align-items: center; justify-content: center; gap: 10px; padding-block: 12px; text-align: center; }
 .coming-soon-banner svg { width: 18px; height: 18px; flex-shrink: 0; }
 @media (max-width: 700px) { .coming-soon-banner { font-size: .86rem; } .coming-soon-banner .container { padding-block: 10px; } }
+
+/* Seção própria dos sorteios na página do evento */
+.raffles-section { padding-top: 0; }
+.raffle-card-image { display: block; width: 100%; height: 190px; object-fit: contain; margin: 6px 0 4px; filter: drop-shadow(0 14px 16px rgba(0,0,0,.3)); }
