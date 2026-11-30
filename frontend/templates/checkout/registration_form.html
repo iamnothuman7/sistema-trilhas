@@ -49,6 +49,25 @@
   gap: 14px;
 }
 
+.raffle-checkout-title { color: #ffedd5; display: flex; align-items: center; gap: 8px; }
+.raffle-checkout-title svg { width: 22px; height: 22px; color: #ea580c; }
+.raffle-free-row { margin-top: 14px; }
+.raffle-free-row p { margin: 8px 0 0; font-size: 0.9rem; color: var(--ui-muted, #c0b4a8); }
+.raffle-free-badge { background: rgba(34,197,94,.18); color: #4ade80; border: 1px solid rgba(34,197,94,.35); font-weight: 800; padding: 4px 12px; border-radius: 999px; font-size: .84rem; display: inline-flex; align-items: center; gap: 6px; }
+.raffle-free-badge svg { width: 14px; height: 14px; }
+.raffle-extra-box { background: var(--ui-input, #1c1814); border: 1px solid rgba(236,206,181,.15); border-radius: 14px; padding: 16px 18px; margin-top: 14px; display: grid; gap: 12px; }
+.raffle-extra-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.raffle-extra-head strong { display: block; font-size: 1rem; }
+.raffle-extra-head small { color: var(--ui-muted, #c0b4a8); }
+.raffle-package-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.raffle-package-chip { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1.5px solid rgba(234,88,12,.45); background: rgba(234,88,12,.08); color: inherit; cursor: pointer; min-width: 120px; }
+.raffle-package-chip:hover, .raffle-package-chip.is-selected { border-color: #ea580c; background: rgba(234,88,12,.2); }
+.raffle-package-chip span { font-weight: 700; color: #fb923c; }
+.raffle-package-chip small { color: #4ade80; font-size: .76rem; }
+.raffle-extra-summary { margin: 0; font-weight: 600; }
+.raffle-extra-soon { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
+.raffle-extra-soon svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+
 /* Card de Produtos Oficiais */
 .addons-checkout-list {
   display: flex;
@@ -271,37 +290,40 @@
             </div>
         </section>
 
-        <!-- Seção: Sorteio da Moto - 1 Ponto Grátis Incluso + Pontos Adicionais -->
+        <!-- Seção: Sorteio da Moto - número grátis + números extras opcionais -->
         {% if raffle and raffle.registration_tickets_enabled or raffle_price_table %}
-        <section class="registration-card raffle-checkout-card">
+        <section class="registration-card raffle-checkout-card" id="raffleCheckout">
             <header class="card-header">
                 <div>
-                    <h2 style="color: #ffedd5; display: flex; align-items: center; gap: 8px;">
-                        <i data-lucide="ticket" style="width: 22px; height: 22px; color: #ea580c;"></i> Sorteio da Moto — {{ raffle.motorcycle_model|default:raffle.title }}
-                    </h2>
-                    <span class="registration-caption">Aumente suas chances de levar a moto para casa!</span>
+                    <h2 class="raffle-checkout-title"><i data-lucide="ticket" aria-hidden="true"></i> Sorteio da Moto{% if raffle.motorcycle_model %} · {{ raffle.motorcycle_model }}{% endif %}</h2>
+                    <span class="registration-caption">{% if raffle_price_table %}Quer aumentar suas chances? Escolha números extras abaixo. É opcional.{% else %}Sua inscrição já participa do sorteio.{% endif %}</span>
                 </div>
             </header>
-            <div class="raffle-inner-box">
-                {% if raffle.registration_tickets_enabled %}<div>
-                    <span style="background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); font-weight: 800; padding: 4px 12px; border-radius: 999px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;">
-                        <i data-lucide="gift" style="width: 14px; height: 14px;"></i> 1 NÚMERO GRÁTIS INCLUSO
-                    </span>
-                    <p style="margin: 8px 0 0 0; font-size: 0.9rem; color: var(--ui-muted, #c0b4a8);">Cada inscrição paga já garante 1 número oficial da sorte.</p>
-                </div>{% endif %}
-                {% if raffle_price_table %}<div style="display: flex; align-items: center; gap: 14px;">
-                    <div style="text-align: right;">
-                        <span style="display: block; font-size: 0.8rem; color: var(--ui-muted, #c0b4a8);">Quer mais números?</span>
-                        <strong style="color: #ea580c; font-size: 1rem;">R$ {{ raffle_unit_cents|money }} cada</strong>
-                        {% if raffle.package_prices %}<small style="display:block;color:var(--ui-muted,#c0b4a8)">Pacotes com desconto aplicados no total</small>{% endif %}
-                    </div>
-                    <div class="custom-stepper">
-                        <button type="button" class="btn-stepper" data-step-target="extraRaffleQty" data-delta="-1" aria-label="Diminuir números">−</button>
-                        <input type="number" id="extraRaffleQty" name="extra_raffle_qty" min="0" max="{{ raffle_price_table|length }}" value="0" readonly>
-                        <button type="button" class="btn-stepper" data-step-target="extraRaffleQty" data-delta="1" aria-label="Aumentar números">+</button>
-                    </div>
-                </div>{{ raffle_price_table|json_script:"raffle-price-table" }}{% endif %}
+            {% if raffle.registration_tickets_enabled %}
+            <div class="raffle-free-row">
+                <span class="raffle-free-badge"><i data-lucide="gift" aria-hidden="true"></i> 1 número grátis por inscrição</span>
+                <p>Cada inscrição paga ganha automaticamente 1 número da sorte. Você recebe o número assim que o pagamento for aprovado.</p>
             </div>
+            {% endif %}
+            {% if raffle_price_table %}
+            <div class="raffle-extra-box">
+                <div class="raffle-extra-head">
+                    <div><strong>Números extras</strong><small>R$ {{ raffle_unit_cents|money }} cada{% if raffle_packages %} · ou pacotes com desconto{% endif %}</small></div>
+                    <div class="custom-stepper">
+                        <button type="button" class="btn-stepper" data-step-target="extraRaffleQty" data-delta="-1" aria-label="Diminuir números extras">−</button>
+                        <input type="number" id="extraRaffleQty" name="extra_raffle_qty" min="0" max="{{ raffle_price_table|length }}" value="{{ request.POST.extra_raffle_qty|default:'0' }}" readonly aria-label="Quantidade de números extras">
+                        <button type="button" class="btn-stepper" data-step-target="extraRaffleQty" data-delta="1" aria-label="Aumentar números extras">+</button>
+                    </div>
+                </div>
+                {% if raffle_packages %}<div class="raffle-package-chips" role="group" aria-label="Pacotes com desconto">
+                    {% for pack in raffle_packages %}<button type="button" class="raffle-package-chip" data-raffle-pack="{{ pack.qty }}"><strong>{{ pack.qty }} números</strong><span>R$ {{ pack.cents|money }}</span>{% if pack.economy_cents %}<small>economize R$ {{ pack.economy_cents|money }}</small>{% endif %}</button>{% endfor %}
+                </div>{% endif %}
+                <p class="raffle-extra-summary" id="raffleExtraSummary" aria-live="polite">Nenhum número extra escolhido.</p>
+                <p class="registration-caption">Os números extras ficam com o primeiro participante do pedido e entram no valor total abaixo.</p>
+            </div>{{ raffle_price_table|json_script:"raffle-price-table" }}
+            {% elif raffle.registration_tickets_enabled %}
+            <p class="registration-caption raffle-extra-soon"><i data-lucide="clock" aria-hidden="true"></i> A venda de números extras abre em breve. Você poderá comprar depois pela página do sorteio ou na sua área do participante.</p>
+            {% endif %}
         </section>
         {% endif %}
 
@@ -452,4 +474,4 @@
     {% endif %}
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/registration.js' %}?v=20261128-dados-unicos" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/registration.js' %}?v=20261130-sorteio" defer></script>{% endblock %}

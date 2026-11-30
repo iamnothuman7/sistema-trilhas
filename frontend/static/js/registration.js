@@ -71,7 +71,21 @@ document.addEventListener('DOMContentLoaded', function () {
         if (raffleInput) {
             const raffleQty = Number(raffleInput.value) || 0;
             const table = JSON.parse(document.getElementById('raffle-price-table')?.textContent || '{}');
-            cents += raffleQty ? Number(table[String(raffleQty)] || 0) : 0;
+            const raffleCents = raffleQty ? Number(table[String(raffleQty)] || 0) : 0;
+            cents += raffleCents;
+            const unit = Number(table['1'] || 0);
+            const summary = document.getElementById('raffleExtraSummary');
+            if (summary) {
+                const freeNumbers = document.getElementById('raffleCheckout')?.querySelector('.raffle-free-badge') ? participants.length : 0;
+                const totalNumbers = freeNumbers + raffleQty;
+                const saving = unit * raffleQty - raffleCents;
+                summary.textContent = raffleQty
+                    ? `${raffleQty} número${raffleQty > 1 ? 's' : ''} extra${raffleQty > 1 ? 's' : ''}: ${formatter.format(raffleCents / 100)}` +
+                      (saving > 0 ? ` (economia de ${formatter.format(saving / 100)})` : '') +
+                      ` · total de ${totalNumbers} número${totalNumbers > 1 ? 's' : ''} no sorteio.`
+                    : (freeNumbers ? `Sem extras: ${freeNumbers} número${freeNumbers > 1 ? 's' : ''} grátis no sorteio.` : 'Nenhum número extra escolhido.');
+            }
+            form.querySelectorAll('[data-raffle-pack]').forEach(chip => chip.classList.toggle('is-selected', Number(chip.dataset.rafflePack) === raffleQty));
         }
 
         // Itens adicionais (AddOns)
@@ -93,6 +107,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Controle dos botões de incremento/decremento (-) (+)
     form.addEventListener('click', function (event) {
+        const pack = event.target.closest('[data-raffle-pack]');
+        if (pack) {
+            const qtyInput = document.getElementById('extraRaffleQty');
+            if (qtyInput) {
+                const wanted = Number(pack.dataset.rafflePack) || 0;
+                qtyInput.value = Number(qtyInput.value) === wanted ? 0 : Math.min(wanted, Number(qtyInput.max) || wanted);
+                refresh();
+            }
+            return;
+        }
         const btn = event.target.closest('.btn-stepper');
         if (btn) {
             const targetId = btn.dataset.stepTarget;

@@ -91,7 +91,8 @@ class Order(models.Model):
 
     @property
     def is_raffle_purchase(self):
-        return self.lines.filter(raffle__isnull=False).exists()
+        """Compra só de números extras. Inscrição com números extras continua sendo um pedido de inscrição."""
+        return self.lines.filter(raffle__isnull=False).exists() and not self.lines.filter(registration__isnull=False).exists()
 
     @property
     def base_total_cents(self):

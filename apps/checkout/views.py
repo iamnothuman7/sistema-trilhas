@@ -76,10 +76,12 @@ def _registration_context(request, event, products, active_lots):
     available_addons = list(AddOn.objects.filter(event=event, active=True))
     raffle = MotorcycleRaffle.objects.filter(event=event, is_public=True).first()
     raffle_price_table = {}
+    raffle_packages = []
     if raffle and raffle.purchase_available:
-        from apps.events.raffle_sales import price_cents as raffle_price_cents, online_remaining
+        from apps.events.raffle_sales import price_cents as raffle_price_cents, online_remaining, price_options
         remaining = online_remaining(raffle)
         raffle_price_table = {q: raffle_price_cents(raffle, q) for q in range(1, min(50, remaining if remaining is not None else 50) + 1)}
+        raffle_packages = [row for row in price_options(raffle) if row["qty"] > 1 and row["qty"] in raffle_price_table]
     return {"event": event, "products": products, "active_lots": active_lots, "shirt_options": shirt_options, "vehicle_choices": VehicleType.choices,
             # Padrão: quem compra também participa (evita digitar nome/CPF/e-mail/WhatsApp duas vezes).
             "buyer_is_participant": request.POST.get("buyer_is_participant") == "on" if request.method == "POST" else True,
@@ -87,7 +89,7 @@ def _registration_context(request, event, products, active_lots):
             "max_participants": settings.CHECKOUT_MAX_PARTICIPANTS,
             "payments_available": not MercadoPagoGateway().configuration_issues(),
             "available_addons": available_addons,
-            "raffle": raffle, "raffle_price_table": raffle_price_table,
+            "raffle": raffle, "raffle_price_table": raffle_price_table, "raffle_packages": raffle_packages,
             "raffle_unit_cents": raffle_price_table.get(1)}
 
 
@@ -430,7 +432,7 @@ def process_payment_attempt(request, order_id):
             messages.error(request, ' '.join(exc.messages))
             return redirect('checkout:order_payment', order_id=order.pk)
         raffle_draw=None
-        if order.is_raffle_purchase:
+        if order.lines.filter(raffle__isnull=False).exists():  # também vale para inscrição com números extras
             raffle_draw=order.lines.filter(raffle__isnull=False).values_list('raffle__draw_at',flat=True).first()
             if not raffle_draw or raffle_draw<=timezone.now()+timedelta(minutes=35):
                 messages.error(request,'A compra de números extras encerra 35 minutos antes do sorteio. Nenhuma nova cobrança foi criada.')
