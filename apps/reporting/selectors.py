@@ -74,7 +74,6 @@ def get_event_kpi_summary(event: Event) -> dict:
         "sponsor_received_cents":financial['sponsor_received_cents'],
         "sponsor_outstanding_cents":financial['sponsor_outstanding_cents'],
         "net_profit_cents": net_profit_cents,
-        "balance_after_payables_cents": financial["balance_after_payables_cents"],
         "shirts_total": shirts_total,
         "shirts_delivered": shirts_delivered,
         "shirts_reserved":sum(row['reserved'] for row in stocks),
@@ -142,7 +141,6 @@ def get_financial_summary(event, start=None, end=None):
         "sponsor_received_cents": values["sponsors"] or 0,
     }
     result["net_cents"] = result["revenue_cents"] - result["refunds_cents"] - result["fees_cents"] - result["paid_expenses_cents"]
-    result["balance_after_payables_cents"] = result["net_cents"] - result["pending_expenses_cents"]
     result["expense_reconciliation_delta_cents"] = paid_record_total - result["paid_expenses_cents"]
     total_outflow_cents = (result["paid_expenses_cents"] or 0) + (result["refunds_cents"] or 0) + (result["fees_cents"] or 0)
     result["total_outflow_cents"] = total_outflow_cents

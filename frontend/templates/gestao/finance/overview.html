@@ -18,20 +18,15 @@
 </div>
 
 <section class="finance-balance-bar" aria-label="Resumo financeiro">
-  {% if can_view_expenses %}
   <div class="finance-balance-main">
-    <span>Saldo após contas a pagar</span>
-    <strong data-finance-after-payables class="{% if finance.balance_after_payables_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.balance_after_payables_formatted|default:'0,00' }}</strong>
-    <span>{% if date_query %}Caixa e vencimentos no período selecionado.{% else %}Caixa realizado menos as contas ainda pendentes.{% endif %}</span>
+    <span>Saldo em caixa</span>
+    <strong data-finance-net class="{% if finance.net_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.net_formatted|default:'0,00' }}</strong>
+    <span>{% if date_query %}Entradas e saídas realizadas no período selecionado.{% else %}Entradas recebidas menos saídas realizadas.{% endif %}</span>
   </div>
   <dl>
-    <div><dt>Caixa realizado</dt><dd data-finance-net class="{% if finance.net_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.net_formatted|default:'0,00' }}</dd></div>
-    <div><dt>Contas a pagar</dt><dd data-finance-payables>R$ {{ finance.pending_expenses_formatted|default:'0,00' }}</dd></div>
+    <div><dt>Entradas líquidas</dt><dd data-finance-inflows>R$ {{ finance.revenue_formatted|default:'0,00' }}</dd></div>
+    <div><dt>Saídas realizadas</dt><dd data-finance-outflows>R$ {{ finance.total_outflow_formatted|default:'0,00' }}</dd></div>
   </dl>
-  {% else %}
-  <div class="finance-balance-main"><span>Caixa realizado</span><strong data-finance-net class="{% if finance.net_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.net_formatted|default:'0,00' }}</strong>{% if date_query %}<span>Movimentações no período selecionado.</span>{% endif %}</div>
-  <dl><div><dt>Entradas</dt><dd>R$ {{ finance.revenue_formatted|default:'0,00' }}</dd></div><div><dt>Saídas realizadas</dt><dd>R$ {{ finance.total_outflow_formatted|default:'0,00' }}</dd></div></dl>
-  {% endif %}
 </section>
 {% include 'gestao/finance/_navigation.html' %}
 <details class="card compact-details" {% if date_form.errors or date_query %}open{% endif %}><summary>Filtrar período{% if date_query %} · filtro aplicado{% endif %}</summary>
@@ -49,7 +44,6 @@
 {% endif %}
 <details class="card compact-details"><summary>Mais detalhes e relatórios</summary>
   <div class="stat-grid mg-finance-stats mg-section-gap">
-    <article class="stat-card"><div class="stat-label">Recebimentos totais</div><div class="stat-value">R$ {{ finance.revenue_formatted }}</div></article>
     {% if can_view_expenses %}<article class="stat-card"><div class="stat-label">Despesas pendentes</div><div class="stat-value">R$ {{ finance.pending_expenses_formatted }}</div></article>{% endif %}
     <article class="stat-card"><div class="stat-label">Patrocínios a receber</div><div class="stat-value">R$ {{ finance.sponsor_outstanding_formatted|default:'0,00' }}</div></article>
     <article class="stat-card"><div class="stat-label">Estornos</div><div class="stat-value">R$ {{ finance.refunds_formatted }}</div></article>

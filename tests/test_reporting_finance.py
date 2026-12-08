@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.catalog.models import Product
 from apps.checkout.models import Order, OrderLine, OrderStatus
 from apps.core.models import AuditLog, Organization
-from apps.events.models import Event
+from apps.events.models import Event, Sponsor
 from apps.finance.forms import ExpenseForm, parse_amount_cents
 from apps.finance.models import Expense, ExpenseCategory, ExpenseStatus, FinancialEntry, FinancialEntryKind, Vendor
 from apps.finance.services import cancel_pending_expense, create_expense, settle_expense
@@ -145,7 +145,7 @@ class ReportingFinanceTests(TestCase):
         summary = get_financial_summary(self.event)
         self.assertEqual(summary["pending_expenses_cents"], 15025)
         self.assertEqual(summary["net_cents"], 10000)
-        self.assertEqual(summary["balance_after_payables_cents"], -5025)
+        self.assertEqual(summary["total_outflow_cents"], 0)
         first, created = settle_expense(event=self.event, expense_id=expense.pk, actor=self.user, paid_at=self.today)
         _, repeated = settle_expense(event=self.event, expense_id=expense.pk, actor=self.user, paid_at=self.today)
         self.assertTrue(created)
@@ -155,7 +155,7 @@ class ReportingFinanceTests(TestCase):
         summary = get_financial_summary(self.event)
         self.assertEqual(summary["pending_expenses_cents"], 0)
         self.assertEqual(summary["net_cents"], -5025)
-        self.assertEqual(summary["balance_after_payables_cents"], -5025)
+        self.assertEqual(summary["total_outflow_cents"], 15025)
 
     def test_settlement_rolls_back_on_ledger_error(self):
         expense = self.create(status=ExpenseStatus.PENDING)
@@ -168,12 +168,12 @@ class ReportingFinanceTests(TestCase):
 
     def test_cancel_pending_preserves_history_without_posting_ledger(self):
         expense = self.create(status=ExpenseStatus.PENDING)
-        self.assertEqual(get_financial_summary(self.event)["balance_after_payables_cents"], -29)
+        self.assertEqual(get_financial_summary(self.event)["net_cents"], 0)
         cancel_pending_expense(event=self.event, expense_id=expense.pk, actor=self.user, reason="Serviço não contratado")
         expense.refresh_from_db()
         self.assertEqual(expense.status, ExpenseStatus.CANCELED)
         self.assertFalse(FinancialEntry.objects.exists())
-        self.assertEqual(get_financial_summary(self.event)["balance_after_payables_cents"], 0)
+        self.assertEqual(get_financial_summary(self.event)["net_cents"], 0)
         self.assertEqual(AuditLog.objects.get(action="EXPENSE_CANCELED").reason, "Serviço não contratado")
 
     def test_paid_expense_cannot_be_canceled_and_future_settlement_rejected(self):
@@ -223,17 +223,17 @@ class ReportingFinanceTests(TestCase):
             self.entry(FinancialEntryKind.RECEITA_MANUAL, value, recognized_at=when)
         self.assertEqual(get_financial_summary(self.event, self.today, self.today)["revenue_cents"], 300)
 
-    def test_projected_balance_matches_finance_report_and_summary_export(self):
+    def test_cash_balance_matches_finance_report_and_summary_export(self):
         self.entry(FinancialEntryKind.RECEITA_MANUAL, 10000)
+        self.create(amount="8,00")
         self.create(status=ExpenseStatus.PENDING, amount="150,00")
         self.create(status=ExpenseStatus.PENDING, amount="30,00", due_at=(self.today + timedelta(days=1)).isoformat())
-        Expense.objects.create(
-            event=self.other_event, description="Conta de outro evento", category=ExpenseCategory.ALIMENTACAO,
-            amount_cents=70000, status=ExpenseStatus.PENDING, due_at=self.today,
-        )
+        self.entry(FinancialEntryKind.RECEITA_MANUAL, 70000, event=self.other_event)
+        self.order(status=OrderStatus.AWAITING_PAYMENT, total_cents=20000)
+        Sponsor.objects.create(event=self.event, name="Patrocínio pendente", agreed_amount_cents=50000)
 
-        self.assertEqual(get_event_kpi_summary(self.event)["balance_after_payables_cents"], -8000)
-        label = "Saldo após contas a pagar"
+        self.assertEqual(get_event_kpi_summary(self.event)["net_profit_cents"], 9200)
+        label = "Saldo em caixa"
         query = {"date_start": self.today.isoformat(), "date_end": self.today.isoformat()}
         finance_url = reverse("gestao:finance", args=[self.event.pk])
         report_url = reverse("gestao:reports", args=[self.event.pk])
@@ -241,13 +241,18 @@ class ReportingFinanceTests(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url, query)
                 self.assertContains(response, label)
-                self.assertContains(response, "R$ -50,00")
-                self.assertContains(response, "R$ 100,00")
+                self.assertContains(response, "R$ 92,00")
+                self.assertContains(response, "R$ 150,00")
+                self.assertNotContains(response, "Saldo após contas a pagar")
+
+        dashboard = self.client.get(reverse("gestao:dashboard"), {"event_id": self.event.pk})
+        self.assertContains(dashboard, label)
+        self.assertContains(dashboard, "R$ 92,00")
 
         response = self.client.get(report_url, {**query, "export": "summary"})
         self.assertEqual(response.status_code, 200)
         rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig")), delimiter=";"))
-        self.assertIn([label, "-50,00", "BRL"], rows)
+        self.assertIn([label, "92,00", "BRL"], rows)
 
     def test_report_counts_creation_period_and_current_registration_states(self):
         registration = self.registration(operational_state=OperationalState.CHECKED_IN, shirt_size="G")

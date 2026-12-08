@@ -150,17 +150,12 @@
   {% if management_permissions.finance %}
   <article class="stat-card app-stat-card" style="cursor:pointer;" onclick="window.location.href='{% url 'gestao:finance' selected_event.id %}'">
     <div class="stat-card-header">
-      <span class="stat-label">{% if management_permissions.finance_expenses %}Saldo após contas a pagar{% else %}Caixa realizado{% endif %}</span>
+      <span class="stat-label">Saldo em caixa</span>
       <div class="stat-icon-badge" style="color: #10b981;"><i data-lucide="wallet"></i></div>
     </div>
-    {% if management_permissions.finance_expenses %}
-    <div class="stat-value"><span data-dashboard-after-payables class="{% if kpi.balance_after_payables_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ kpi.balance_after_payables_cents|money }}</span></div>
-    <p class="stat-foot">Caixa realizado: <strong data-dashboard-cash>R$ {{ kpi.net_profit_cents|money }}</strong></p>
-    {% else %}
     <div class="stat-value"><span data-dashboard-cash class="{% if kpi.net_profit_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ kpi.net_profit_cents|money }}</span></div>
-    {% endif %}
     <div class="stat-card-footer">
-      <span class="stat-foot-pill"><i data-lucide="shield-check"></i> {% if management_permissions.finance_expenses %}Pendências descontadas{% else %}Recebido menos saídas{% endif %}</span>
+      <span class="stat-foot-pill"><i data-lucide="shield-check"></i> Entradas menos saídas</span>
       <span class="stat-action-chip"><span>Extrato</span><i data-lucide="chevron-right"></i></span>
     </div>
   </article>
@@ -184,17 +179,12 @@
 </div>
 {% if management_permissions.finance %}
 <details class="card compact-details mg-section-gap">
-  <summary><span><i data-lucide="pie-chart" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i>Composição dos saldos</span></summary>
+  <summary><span><i data-lucide="pie-chart" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i>Composição do saldo em caixa</span></summary>
   <div class="compact-detail-body">
-    <div class="finance-summary"><span>Recebimentos reais</span><strong>R$ {{ kpi.total_received_cents|money }}</strong></div>
+    <div class="finance-summary"><span>Entradas líquidas</span><strong>R$ {{ kpi.total_received_cents|money }}</strong></div>
     <div class="finance-summary"><span>Devoluções reais</span><span>R$ {{ kpi.total_refunds_cents|money }}</span></div>
     <div class="finance-summary"><span>Tarifas</span><span>R$ {{ kpi.total_fees_cents|money }}</span></div>
     <div class="finance-summary"><span>Despesas pagas</span><span>R$ {{ kpi.total_expenses_cents|money }}</span></div>
-    <div class="finance-summary"><span>Caixa realizado</span><strong>R$ {{ kpi.net_profit_cents|money }}</strong></div>
-    {% if management_permissions.finance_expenses %}
-    <div class="finance-summary"><span>Contas a pagar</span><span>R$ {{ kpi.pending_expenses_cents|money }}</span></div>
-    <div class="finance-summary"><span>Saldo após contas a pagar</span><strong>R$ {{ kpi.balance_after_payables_cents|money }}</strong></div>
-    {% endif %}
     <a class="btn btn-secondary" style="margin-top: 12px; display: inline-flex; align-items: center; gap: 6px;" href="{% url 'gestao:reports' selected_event.id %}"><i data-lucide="file-spreadsheet" style="width: 15px; height: 15px;"></i>Relatórios e exportações</a>
   </div>
 </details>

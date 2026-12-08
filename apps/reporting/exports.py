@@ -271,10 +271,9 @@ def export_summary_csv(event, report, start=None, end=None):
     ]:
         writer.writerow([label, value, "quantidade"])
     for label, key in [
-        ("Receitas registradas", "revenue_cents"), ("Reembolsos", "refunds_cents"),
+        ("Entradas líquidas", "revenue_cents"), ("Reembolsos", "refunds_cents"),
         ("Tarifas registradas", "fees_cents"), ("Despesas pagas no razão", "paid_expenses_cents"),
-        ("Resultado do período", "net_cents"), ("Despesas a pagar por vencimento", "pending_expenses_cents"),
-        ("Saldo após contas a pagar", "balance_after_payables_cents"),
+        ("Saldo em caixa", "net_cents"), ("Despesas a pagar por vencimento", "pending_expenses_cents"),
         ("Patrocínios recebidos líquidos no período (já incluídos nas receitas)", "sponsor_received_cents"),
         ("Patrocínios a receber (saldo atual de todos os acordos)", "sponsor_outstanding_cents"),
         ("Patrocínios combinados (total atual)", "sponsor_agreed_cents"),

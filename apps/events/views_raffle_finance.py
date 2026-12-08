@@ -51,16 +51,13 @@ def raffle_finance(request,event_id):
         log_audit(actor=request.user,event_id=event.pk,action='RAFFLE_FINANCE_EXPORTED',entity_type='MotorcycleRaffle',entity_id=raffle.pk,request=request)
         return response
     values=entries.aggregate(received=Sum('amount_cents_signed',filter=Q(kind=K.RECEITA_SORTEIO)),
-        refunds=Sum('amount_cents_signed',filter=Q(kind=K.ESTORNO_SORTEIO)),
+        refunds=Sum('amount_cents_signed',filter=Q(kind__in=[K.ESTORNO_SORTEIO,K.REEMBOLSO])),
         fees=Sum('amount_cents_signed',filter=Q(kind=K.TAXA_MERCADO_PAGO)),
-        costs=Sum('amount_cents_signed',filter=Q(kind=K.DESPESA)),net=Sum('amount_cents_signed'))
+        costs=Sum('amount_cents_signed',filter=Q(kind=K.DESPESA)),
+        net=Sum('amount_cents_signed',filter=Q(kind__in=[K.RECEITA_SORTEIO,K.ESTORNO_SORTEIO,K.REEMBOLSO,K.TAXA_MERCADO_PAGO,K.DESPESA])))
     totals={key:cents_to_reais(-(value or 0) if key in ['refunds','costs','fees'] else (value or 0)) for key,value in values.items()}
-    pending_cents=expenses.aggregate(n=Sum('amount_cents'))['n'] or 0
-    net_cents=values['net'] or 0
-    balance_after_payables_cents=net_cents-pending_cents
-    totals.update(pending=cents_to_reais(pending_cents),net_cents=net_cents,
-        balance_after_payables_cents=balance_after_payables_cents,
-        balance_after_payables=cents_to_reais(balance_after_payables_cents))
+    totals['pending']=cents_to_reais(expenses.aggregate(n=Sum('amount_cents'))['n'] or 0)
+    totals['net_cents']=values['net'] or 0
     page=Paginator(entries.order_by('-recognized_at','-pk'),30).get_page(request.GET.get('page'))
     page.object_list=attach_entry_actions(page.object_list,event)
     return render(request,'gestao/raffles/finance.html',{'event':event,'event_tz':event_tz,'raffle':raffle,'totals':totals,'date_form':form,
