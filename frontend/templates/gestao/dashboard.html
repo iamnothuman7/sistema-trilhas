@@ -150,17 +150,22 @@
   {% if management_permissions.finance %}
   <article class="stat-card app-stat-card" style="cursor:pointer;" onclick="window.location.href='{% url 'gestao:finance' selected_event.id %}'">
     <div class="stat-card-header">
-      <span class="stat-label">Saldo do Evento</span>
+      <span class="stat-label">{% if management_permissions.finance_expenses %}Saldo após contas a pagar{% else %}Caixa realizado{% endif %}</span>
       <div class="stat-icon-badge" style="color: #10b981;"><i data-lucide="wallet"></i></div>
     </div>
-    <div class="stat-value" {% if kpi.net_profit_cents >= 0 %}style="color: #10b981;"{% endif %}>R$ {{ kpi.net_profit_cents|money }}</div>
+    {% if management_permissions.finance_expenses %}
+    <div class="stat-value"><span data-dashboard-after-payables class="{% if kpi.balance_after_payables_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ kpi.balance_after_payables_cents|money }}</span></div>
+    <p class="stat-foot">Caixa realizado: <strong data-dashboard-cash>R$ {{ kpi.net_profit_cents|money }}</strong></p>
+    {% else %}
+    <div class="stat-value"><span data-dashboard-cash class="{% if kpi.net_profit_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ kpi.net_profit_cents|money }}</span></div>
+    {% endif %}
     <div class="stat-card-footer">
-      <span class="stat-foot-pill"><i data-lucide="shield-check"></i> Receita líquida</span>
+      <span class="stat-foot-pill"><i data-lucide="shield-check"></i> {% if management_permissions.finance_expenses %}Pendências descontadas{% else %}Recebido menos saídas{% endif %}</span>
       <span class="stat-action-chip"><span>Extrato</span><i data-lucide="chevron-right"></i></span>
     </div>
   </article>
 
-  <article class="stat-card app-stat-card" style="cursor:pointer;" onclick="window.location.href='{% url 'gestao:finance' selected_event.id %}?status=PENDING'">
+  {% if management_permissions.finance_expenses %}<article class="stat-card app-stat-card" style="cursor:pointer;" onclick="window.location.href='{% url 'gestao:finance' selected_event.id %}?status=PENDING'">
     <div class="stat-card-header">
       <span class="stat-label">Contas a Pagar</span>
       <div class="stat-icon-badge" style="color: #f59e0b;"><i data-lucide="receipt"></i></div>
@@ -170,14 +175,30 @@
       <span class="stat-foot-pill"><i data-lucide="clock"></i> Despesas pendentes</span>
       <span class="stat-action-chip"><span>Pagar</span><i data-lucide="chevron-right"></i></span>
     </div>
-  </article>
+  </article>{% endif %}
   {% endif %}
 </section>
 <div class="audit-dashboard-grid mg-section-gap">
 <section class="card compact-panel"><div class="card-header"><h2 class="section-title">Camisetas</h2>{% if management_permissions.catalog %}<a class="btn btn-secondary btn-sm" href="{% url 'gestao:shirt_stock' selected_event.id %}">Gerenciar estoque</a>{% endif %}</div><dl class="stock-counts"><div><dt>Disponíveis</dt><dd>{% if kpi.shirts_stock_configured %}{{ kpi.shirts_available }}{% else %}—{% endif %}</dd></div><div><dt>Reservadas</dt><dd>{{ kpi.shirts_reserved }}</dd></div><div><dt>A entregar</dt><dd>{{ kpi.shirts_total|subtract:kpi.shirts_delivered }}</dd></div><div><dt>Entregues</dt><dd>{{ kpi.shirts_delivered }}</dd></div></dl><p class="form-help">{% if kpi.shirts_stock_configured %}Disponíveis considera os tamanhos com estoque cadastrado.{% else %}Cadastre as quantidades por tamanho para controlar o saldo disponível.{% endif %}</p></section>
 {% if management_permissions.sponsors %}<section class="card compact-panel"><div class="card-header"><h2 class="section-title">Patrocinadores</h2><a class="btn btn-secondary btn-sm" href="{% url 'gestao:sponsor_list' selected_event.id %}">Ver patrocinadores</a></div>{% if management_permissions.finance %}<div class="finance-summary"><span>Recebido nesta edição</span><strong>R$ {{ kpi.sponsor_received_cents|money }}</strong></div><div class="finance-summary"><span>Falta receber</span><strong>R$ {{ kpi.sponsor_outstanding_cents|money }}</strong></div>{% endif %}<a class="btn btn-secondary btn-sm" style="margin-top: 12px; width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 6px;" href="{% url 'gestao:sponsor_leads' selected_event.id %}"><i data-lucide="kanban" style="width: 14px; height: 14px;"></i>Organizar interessados e visitas</a><p class="form-help">Histórico de edições anteriores não compõe estes valores.</p></section>{% endif %}
 </div>
-{% if management_permissions.finance %}<details class="card compact-details mg-section-gap"><summary><span><i data-lucide="pie-chart" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i>Composição do saldo</span></summary><div class="compact-detail-body"><div class="finance-summary"><span>Recebimentos reais</span><strong>R$ {{ kpi.total_received_cents|money }}</strong></div><div class="finance-summary"><span>Devoluções reais</span><span>R$ {{ kpi.total_refunds_cents|money }}</span></div><div class="finance-summary"><span>Tarifas</span><span>R$ {{ kpi.total_fees_cents|money }}</span></div><div class="finance-summary"><span>Despesas pagas</span><span>R$ {{ kpi.total_expenses_cents|money }}</span></div><a class="btn btn-secondary" style="margin-top: 12px; display: inline-flex; align-items: center; gap: 6px;" href="{% url 'gestao:reports' selected_event.id %}"><i data-lucide="file-spreadsheet" style="width: 15px; height: 15px;"></i>Relatórios e exportações</a></div></details>{% endif %}
+{% if management_permissions.finance %}
+<details class="card compact-details mg-section-gap">
+  <summary><span><i data-lucide="pie-chart" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i>Composição dos saldos</span></summary>
+  <div class="compact-detail-body">
+    <div class="finance-summary"><span>Recebimentos reais</span><strong>R$ {{ kpi.total_received_cents|money }}</strong></div>
+    <div class="finance-summary"><span>Devoluções reais</span><span>R$ {{ kpi.total_refunds_cents|money }}</span></div>
+    <div class="finance-summary"><span>Tarifas</span><span>R$ {{ kpi.total_fees_cents|money }}</span></div>
+    <div class="finance-summary"><span>Despesas pagas</span><span>R$ {{ kpi.total_expenses_cents|money }}</span></div>
+    <div class="finance-summary"><span>Caixa realizado</span><strong>R$ {{ kpi.net_profit_cents|money }}</strong></div>
+    {% if management_permissions.finance_expenses %}
+    <div class="finance-summary"><span>Contas a pagar</span><span>R$ {{ kpi.pending_expenses_cents|money }}</span></div>
+    <div class="finance-summary"><span>Saldo após contas a pagar</span><strong>R$ {{ kpi.balance_after_payables_cents|money }}</strong></div>
+    {% endif %}
+    <a class="btn btn-secondary" style="margin-top: 12px; display: inline-flex; align-items: center; gap: 6px;" href="{% url 'gestao:reports' selected_event.id %}"><i data-lucide="file-spreadsheet" style="width: 15px; height: 15px;"></i>Relatórios e exportações</a>
+  </div>
+</details>
+{% endif %}
 {% if show_recent_orders %}<section class="card compact-panel"><div class="card-header"><h2 class="section-title">Últimos pedidos</h2></div>{% for order in recent_orders %}<div class="compact-record"><div class="stock-heading"><div class="compact-record-name"><strong>{{ order.purchaser_name }}</strong><small>{{ order.merchant_reference }} · {{ order.created_at|date:'d/m H:i' }}</small></div>{% if management_permissions.finance %}<strong class="compact-amount">R$ {{ order.total_cents|money }}</strong>{% endif %}</div><span class="badge {% if order.status == 'PAID' %}badge-success{% else %}badge-info{% endif %}">{{ order.get_status_display }}</span></div>{% empty %}<p class="empty-inline">Aguardando os primeiros pedidos válidos desta edição.</p>{% endfor %}</section>{% endif %}
 {% if show_recent_checkins %}<details class="card compact-details mg-section-gap"><summary><span><i data-lucide="user-check" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i>Últimas presenças</span></summary><div class="compact-records">{% for checkin in recent_checkins %}<div class="compact-record stock-heading"><strong>{{ checkin.registration.person.full_name }}</strong><span>{{ checkin.occurred_at|date:'d/m H:i' }}</span></div>{% empty %}<p class="empty-inline">Nenhuma presença registrada.</p>{% endfor %}</div></details>{% endif %}
 {% else %}<section class="card"><p>Nenhum evento cadastrado.</p>{% if management_can_create_events %}<a class="btn btn-primary" href="{% url 'gestao:event_create' %}">Criar primeira edição</a>{% endif %}</section>{% endif %}

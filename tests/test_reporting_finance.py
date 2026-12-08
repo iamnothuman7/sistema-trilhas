@@ -2,9 +2,13 @@ import csv
 import io
 import uuid
 from datetime import datetime, timedelta
+from importlib import import_module
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -137,15 +141,21 @@ class ReportingFinanceTests(TestCase):
         expense = self.create(status=ExpenseStatus.PENDING, amount="150,25")
         self.assertIsNone(expense.paid_at)
         self.assertFalse(FinancialEntry.objects.exists())
-        self.assertEqual(get_financial_summary(self.event)["pending_expenses_cents"], 15025)
-        self.assertEqual(get_financial_summary(self.event)["net_cents"], 0)
+        self.entry(FinancialEntryKind.RECEITA_MANUAL, 10000)
+        summary = get_financial_summary(self.event)
+        self.assertEqual(summary["pending_expenses_cents"], 15025)
+        self.assertEqual(summary["net_cents"], 10000)
+        self.assertEqual(summary["balance_after_payables_cents"], -5025)
         first, created = settle_expense(event=self.event, expense_id=expense.pk, actor=self.user, paid_at=self.today)
         _, repeated = settle_expense(event=self.event, expense_id=expense.pk, actor=self.user, paid_at=self.today)
         self.assertTrue(created)
         self.assertFalse(repeated)
         self.assertEqual(first.status, ExpenseStatus.PAID)
-        self.assertEqual(FinancialEntry.objects.count(), 1)
-        self.assertEqual(get_financial_summary(self.event)["net_cents"], -15025)
+        self.assertEqual(FinancialEntry.objects.filter(kind=FinancialEntryKind.DESPESA).count(), 1)
+        summary = get_financial_summary(self.event)
+        self.assertEqual(summary["pending_expenses_cents"], 0)
+        self.assertEqual(summary["net_cents"], -5025)
+        self.assertEqual(summary["balance_after_payables_cents"], -5025)
 
     def test_settlement_rolls_back_on_ledger_error(self):
         expense = self.create(status=ExpenseStatus.PENDING)
@@ -158,10 +168,12 @@ class ReportingFinanceTests(TestCase):
 
     def test_cancel_pending_preserves_history_without_posting_ledger(self):
         expense = self.create(status=ExpenseStatus.PENDING)
+        self.assertEqual(get_financial_summary(self.event)["balance_after_payables_cents"], -29)
         cancel_pending_expense(event=self.event, expense_id=expense.pk, actor=self.user, reason="Serviço não contratado")
         expense.refresh_from_db()
         self.assertEqual(expense.status, ExpenseStatus.CANCELED)
         self.assertFalse(FinancialEntry.objects.exists())
+        self.assertEqual(get_financial_summary(self.event)["balance_after_payables_cents"], 0)
         self.assertEqual(AuditLog.objects.get(action="EXPENSE_CANCELED").reason, "Serviço não contratado")
 
     def test_paid_expense_cannot_be_canceled_and_future_settlement_rejected(self):
@@ -186,12 +198,56 @@ class ReportingFinanceTests(TestCase):
         self.assertEqual(get_event_kpi_summary(self.event)["net_profit_cents"], 6150)
         self.assertEqual(get_event_report(self.event)["daily"][0]["net_cents"], 6150)
 
+    def test_imported_ledger_labels_are_normalized_in_place(self):
+        from apps.core.management.commands.import_site_backup import Command
+
+        kind = FinancialEntryKind.DESPESA
+        entry = self.entry(kind.label, -2500)
+        imported = FinancialEntry()
+        Command().apply_readonly(imported, {"Tipo do Lançamento": kind.label})
+        self.assertEqual(imported.kind, kind)
+
+        migration = import_module("apps.finance.migrations.0010_normalize_imported_entry_kinds")
+        for _ in range(2):
+            migration.normalize_entry_kinds(apps, SimpleNamespace(connection=connection))
+        entry.refresh_from_db()
+        self.assertEqual(entry.kind, kind)
+        self.assertEqual(entry.amount_cents_signed, -2500)
+        self.assertEqual(FinancialEntry.objects.count(), 1)
+        self.assertEqual(get_financial_summary(self.event)["net_cents"], -2500)
+
     def test_financial_date_filter_includes_local_day_boundaries(self):
         first = timezone.make_aware(datetime.combine(self.today, datetime.min.time()))
         last = first + timedelta(days=1) - timedelta(microseconds=1)
         for when, value in [(first - timedelta(microseconds=1), 10000), (first, 100), (last, 200), (last + timedelta(microseconds=1), 10000)]:
             self.entry(FinancialEntryKind.RECEITA_MANUAL, value, recognized_at=when)
         self.assertEqual(get_financial_summary(self.event, self.today, self.today)["revenue_cents"], 300)
+
+    def test_projected_balance_matches_finance_report_and_summary_export(self):
+        self.entry(FinancialEntryKind.RECEITA_MANUAL, 10000)
+        self.create(status=ExpenseStatus.PENDING, amount="150,00")
+        self.create(status=ExpenseStatus.PENDING, amount="30,00", due_at=(self.today + timedelta(days=1)).isoformat())
+        Expense.objects.create(
+            event=self.other_event, description="Conta de outro evento", category=ExpenseCategory.ALIMENTACAO,
+            amount_cents=70000, status=ExpenseStatus.PENDING, due_at=self.today,
+        )
+
+        self.assertEqual(get_event_kpi_summary(self.event)["balance_after_payables_cents"], -8000)
+        label = "Saldo após contas a pagar"
+        query = {"date_start": self.today.isoformat(), "date_end": self.today.isoformat()}
+        finance_url = reverse("gestao:finance", args=[self.event.pk])
+        report_url = reverse("gestao:reports", args=[self.event.pk])
+        for url in (finance_url, report_url):
+            with self.subTest(url=url):
+                response = self.client.get(url, query)
+                self.assertContains(response, label)
+                self.assertContains(response, "R$ -50,00")
+                self.assertContains(response, "R$ 100,00")
+
+        response = self.client.get(report_url, {**query, "export": "summary"})
+        self.assertEqual(response.status_code, 200)
+        rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig")), delimiter=";"))
+        self.assertIn([label, "-50,00", "BRL"], rows)
 
     def test_report_counts_creation_period_and_current_registration_states(self):
         registration = self.registration(operational_state=OperationalState.CHECKED_IN, shirt_size="G")

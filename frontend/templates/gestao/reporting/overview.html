@@ -46,6 +46,7 @@
         <div><p class="text-muted mg-meta">Despesas pagas</p><p class="mg-strong">R$ {{ report.finance.paid_expenses_cents|money }}</p></div>
         <div><p class="text-muted mg-meta">Resultado de caixa</p><p class="mg-strong {% if report.finance.net_cents < 0 %}mg-text-danger{% else %}text-success{% endif %}">R$ {{ report.finance.net_cents|money }}</p></div>
         <div><p class="text-muted mg-meta">Contas a pagar</p><p class="mg-strong">R$ {{ report.finance.pending_expenses_cents|money }}</p><p class="mg-meta text-muted">{{ report.finance.pending_expense_count }} compromissos por vencimento</p></div>
+        <div><p class="text-muted mg-meta">Saldo após contas a pagar</p><p class="mg-strong {% if report.finance.balance_after_payables_cents < 0 %}mg-text-danger{% else %}text-success{% endif %}">R$ {{ report.finance.balance_after_payables_cents|money }}</p></div>
     </div>
     {% if report.finance.expense_reconciliation_delta_cents %}<div class="mg-form-errors" role="status"><strong>Conciliação pendente</strong>O cadastro de despesas e o extrato apresentam diferença de R$ {{ report.finance.expense_reconciliation_delta_cents|money }}. Os resultados acima consideram o extrato.</div>{% endif %}
     <div class="table-responsive"><table class="table" data-mobile-cards aria-label="Movimentação diária">

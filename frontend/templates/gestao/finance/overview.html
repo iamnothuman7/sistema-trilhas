@@ -17,9 +17,21 @@
     </div>
 </div>
 
-<section class="finance-balance-bar" aria-label="Resumo do caixa">
-  <div class="finance-balance-main"><span>Saldo em caixa</span><strong data-finance-net class="{% if finance.net_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.net_formatted|default:'0,00' }}</strong></div>
-  <dl><div><dt>Entradas</dt><dd>R$ {{ finance.revenue_formatted|default:'0,00' }}</dd></div><div><dt>Saídas</dt><dd>R$ {{ finance.total_outflow_formatted|default:'0,00' }}</dd></div></dl>
+<section class="finance-balance-bar" aria-label="Resumo financeiro">
+  {% if can_view_expenses %}
+  <div class="finance-balance-main">
+    <span>Saldo após contas a pagar</span>
+    <strong data-finance-after-payables class="{% if finance.balance_after_payables_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.balance_after_payables_formatted|default:'0,00' }}</strong>
+    <span>{% if date_query %}Caixa e vencimentos no período selecionado.{% else %}Caixa realizado menos as contas ainda pendentes.{% endif %}</span>
+  </div>
+  <dl>
+    <div><dt>Caixa realizado</dt><dd data-finance-net class="{% if finance.net_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.net_formatted|default:'0,00' }}</dd></div>
+    <div><dt>Contas a pagar</dt><dd data-finance-payables>R$ {{ finance.pending_expenses_formatted|default:'0,00' }}</dd></div>
+  </dl>
+  {% else %}
+  <div class="finance-balance-main"><span>Caixa realizado</span><strong data-finance-net class="{% if finance.net_cents < 0 %}text-danger{% else %}text-success{% endif %}">R$ {{ finance.net_formatted|default:'0,00' }}</strong>{% if date_query %}<span>Movimentações no período selecionado.</span>{% endif %}</div>
+  <dl><div><dt>Entradas</dt><dd>R$ {{ finance.revenue_formatted|default:'0,00' }}</dd></div><div><dt>Saídas realizadas</dt><dd>R$ {{ finance.total_outflow_formatted|default:'0,00' }}</dd></div></dl>
+  {% endif %}
 </section>
 {% include 'gestao/finance/_navigation.html' %}
 <details class="card compact-details" {% if date_form.errors or date_query %}open{% endif %}><summary>Filtrar período{% if date_query %} · filtro aplicado{% endif %}</summary>

@@ -14,7 +14,7 @@ from apps.core.utils import cents_to_reais,escape_csv_cell,log_audit
 from apps.finance.models import FinancialEntry,FinancialEntryKind as K,Expense,ExpenseStatus
 from apps.finance.entry_actions import attach_entry_actions
 from apps.reporting.forms import DateRangeForm
-from apps.reporting.selectors import in_period
+from apps.reporting.selectors import in_period, event_timezone
 from apps.checkout.models import Order
 from .models_raffles import MotorcycleRaffle
 from .raffle_sales import seller_summaries
@@ -28,13 +28,14 @@ def raffle_finance(request,event_id):
     raffle=selected_raffle_or_404(request,event)
     form=DateRangeForm(request.GET)
     valid=form.is_valid()
+    event_tz=event_timezone(event)
     # Lançamentos deste sorteio; os antigos sem sorteio marcado ficam com o sorteio principal (adulto).
     loose=Q(kind__in=[K.RECEITA_SORTEIO,K.ESTORNO_SORTEIO],raffle__isnull=True) if event.motorcycle_raffle and raffle.pk==event.motorcycle_raffle.pk else Q(pk__in=[])
     entries=FinancialEntry.objects.filter(event=event).filter(Q(raffle=raffle)|loose)
     expenses=Expense.objects.filter(event=event,raffle=raffle,status=ExpenseStatus.PENDING)
     if valid:
         start,end=form.cleaned_data['date_start'],form.cleaned_data['date_end']
-        entries=in_period(entries,'recognized_at',start,end)
+        entries=in_period(entries,'recognized_at',start,end,tz=event_tz)
         expenses=in_period(expenses,'due_at',start,end,date_field=True)
     else:
         entries=entries.none();expenses=expenses.none()
@@ -54,10 +55,15 @@ def raffle_finance(request,event_id):
         fees=Sum('amount_cents_signed',filter=Q(kind=K.TAXA_MERCADO_PAGO)),
         costs=Sum('amount_cents_signed',filter=Q(kind=K.DESPESA)),net=Sum('amount_cents_signed'))
     totals={key:cents_to_reais(-(value or 0) if key in ['refunds','costs','fees'] else (value or 0)) for key,value in values.items()}
-    totals['pending']=cents_to_reais(expenses.aggregate(n=Sum('amount_cents'))['n'] or 0)
+    pending_cents=expenses.aggregate(n=Sum('amount_cents'))['n'] or 0
+    net_cents=values['net'] or 0
+    balance_after_payables_cents=net_cents-pending_cents
+    totals.update(pending=cents_to_reais(pending_cents),net_cents=net_cents,
+        balance_after_payables_cents=balance_after_payables_cents,
+        balance_after_payables=cents_to_reais(balance_after_payables_cents))
     page=Paginator(entries.order_by('-recognized_at','-pk'),30).get_page(request.GET.get('page'))
     page.object_list=attach_entry_actions(page.object_list,event)
-    return render(request,'gestao/raffles/finance.html',{'event':event,'raffle':raffle,'totals':totals,'date_form':form,
+    return render(request,'gestao/raffles/finance.html',{'event':event,'event_tz':event_tz,'raffle':raffle,'totals':totals,'date_form':form,
         'page_obj':page,
         'digital_count':eligible_tickets(raffle).filter(source='REGISTRATION').count(),
         'paper_sold':eligible_tickets(raffle).filter(source='PAPER').count(),

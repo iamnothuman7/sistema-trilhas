@@ -182,6 +182,9 @@ class Command(BaseCommand):
                 except ValueError:
                     pass
             else:
+                if obj._meta.label == "finance.FinancialEntry" and field.name == "kind":
+                    kind_by_label = {str(label): code for code, label in field.flatchoices}
+                    raw = kind_by_label.get(raw.strip(), raw.strip())
                 setattr(obj, field.attname, field.to_python(raw))
 
     def resolve_fk(self, field, text):
