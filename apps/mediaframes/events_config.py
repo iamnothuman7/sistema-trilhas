@@ -200,7 +200,8 @@ def get_event_versions(event=None, *, include_team_layouts=False):
             for key, pilot_layout in THIRD_TRILHAO_PILOT_LAYOUTS.items():
                 if include_team_layouts:
                     version[f"team_{key}"] = deepcopy(version[key])
-                version[key].update(deepcopy(pilot_layout), overlay=static(pilot_layout["overlay"]))
+                overlay = static(pilot_layout["overlay"]) + "?v=20261209-contorno"
+                version[key].update(deepcopy(pilot_layout), overlay=overlay)
             version["overlay_story"] = version["background_art"] = version["layout"]["overlay"]
             version["overlay_feed"] = version["feed_layout"]["overlay"]
         version["filename"] = f"eu-vou-{event_slug}-{version['id']}.png"

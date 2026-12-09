@@ -1,7 +1,9 @@
 """Payment-gated artwork, first access continuation and independent exports."""
+from urllib.parse import urlsplit
+
+from django.contrib.staticfiles import finders
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.contrib.staticfiles import finders
 from PIL import Image
 
 from apps.checkout.models import OrderStatus
@@ -74,7 +76,8 @@ class ArtworkJourneyTests(TestCase):
             with self.subTest(layout=key):
                 layout = version[key]
                 self.assertEqual(version[f"team_{key}"]["overlay"], original[key]["overlay"])
-                with Image.open(finders.find(layout["overlay"].split("/static/", 1)[-1])) as overlay:
+                asset_path = urlsplit(layout["overlay"]).path.split("/static/", 1)[-1]
+                with Image.open(finders.find(asset_path)) as overlay:
                     self.assertEqual(overlay.size, (1080, height))
                     alpha = overlay.getchannel("A")
                     self.assertEqual(alpha.getpixel((540, height // 2)), 0)
