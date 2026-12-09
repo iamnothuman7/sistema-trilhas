@@ -1,6 +1,8 @@
 """Payment-gated artwork, first access continuation and independent exports."""
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.contrib.staticfiles import finders
+from PIL import Image
 
 from apps.checkout.models import OrderStatus
 from apps.mediaframes.access import purchased_art_url
@@ -31,15 +33,16 @@ class ArtworkJourneyTests(TestCase):
         self.assertNotContains(self.client.get(detail), "Criar story e feed")
 
     def test_paid_result_opens_editor_with_its_registration_and_pdf(self):
+        self.event.subdomain = "3trilhaotiangua"
+        self.event.save(update_fields=["subdomain"])
         user, order, reg = self.pilot()
         url = purchased_art_url(user, order)
         response = self.client.get(reverse("checkout:order_result", args=[order.pk]), follow=True)
         self.assertEqual(response.redirect_chain, [(url, 302)])
         self.assertContains(response, "Pagamento confirmado. Você está dentro!")
-        # Story e Feed com a arte "Piloto confirmado" v7.
         self.assertContains(response, 'data-art-format="feed"')
-        self.assertContains(response, "piloto-confirmado-feed-2027-v7")
-        self.assertContains(response, "piloto-confirmado-story-2027-v7")
+        self.assertContains(response, "piloto-confirmado-feed-2027-v8")
+        self.assertContains(response, "piloto-confirmado-story-2027-v8")
         self.assertContains(response, 'id="city-name-input"')
         self.assertContains(response, f'data-city="{reg.person.city} - {reg.person.state}"')
         self.assertContains(response, reverse("minha_conta:registration_pdf", args=[reg.pk]))
@@ -63,12 +66,24 @@ class ArtworkJourneyTests(TestCase):
         self.assertNotContains(response, 'id="story-canvas"')
         self.assertNotContains(response, "Pagamento confirmado. Você está dentro!")
 
-    def test_feed_layout_fits_without_mutating_story(self):
-        version = get_event_versions(self.event)[0]
-        self.assertEqual(version["layout"]["footer_y"], 1680)
-        self.assertLess(version["feed_layout"]["footer_y"] + 205, 1350)
-        self.assertLess(version["feed_layout"]["logo"]["y"] + version["feed_layout"]["logo"]["height"],
-                        version["feed_layout"]["photo"]["y"] - version["feed_layout"]["pop_out"])
+    def test_pilot_overlays_cover_the_photo_window_in_each_format(self):
+        original = get_event_versions(self.event)[0]
+        self.event.subdomain = "3trilhaotiangua"
+        version = get_event_versions(self.event, include_team_layouts=True)[0]
+        for key, height in [("layout", 1920), ("feed_layout", 1440)]:
+            with self.subTest(layout=key):
+                layout = version[key]
+                self.assertEqual(version[f"team_{key}"]["overlay"], original[key]["overlay"])
+                with Image.open(finders.find(layout["overlay"].split("/static/", 1)[-1])) as overlay:
+                    self.assertEqual(overlay.size, (1080, height))
+                    alpha = overlay.getchannel("A")
+                    self.assertEqual(alpha.getpixel((540, height // 2)), 0)
+                    photo = layout["photo"]
+                    left, top, right, bottom = alpha.point(lambda value: 255 if value == 0 else 0).getbbox()
+                    self.assertLessEqual(photo["x"], left)
+                    self.assertLessEqual(photo["y"], top)
+                    self.assertGreaterEqual(photo["x"] + photo["width"], right)
+                    self.assertGreaterEqual(photo["y"] + photo["height"], bottom)
 
 
 @override_settings(**payment_fixtures.MP_TEST_SETTINGS)

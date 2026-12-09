@@ -35,7 +35,7 @@
     const WIDTH = 1080;
     let activeFormat = (canvas.dataset.format || studio?.dataset.format) === 'feed' ? 'feed' : 'story';
     const feedDisabled = () => activeVersion?.feed_enabled === false;
-    const FEED_HEIGHT = 1440; // feed 3:4 (arte Piloto confirmado v7)
+    const FEED_HEIGHT = 1440; // Feed 3:4
     let HEIGHT = activeFormat === 'feed' ? FEED_HEIGHT : 1920;
     const formatButtons = previewOnly ? [] : [...document.querySelectorAll('[data-art-format]')];
     const versionsEl = document.getElementById(previewOnly ? 'frame-catalog-version' : 'event-versions');
@@ -62,9 +62,13 @@
     };
 
     if (feedDisabled()) activeFormat = 'story';
-    let activeLayout = activeFormat === 'feed' ? activeVersion.feed_layout : activeVersion.layout;
+    const pickLayout = () => {
+      const key = activeFormat === 'feed' ? 'feed_layout' : 'layout';
+      return (isTeamArtwork() && activeVersion[`team_${key}`]) || activeVersion[key];
+    };
+    let activeLayout = pickLayout();
     let PHOTO = { ...activeLayout.photo };
-    let CUT = activeLayout.cut || (activeFormat === 'feed' ? 22 : 25);
+    let CUT = activeLayout.cut ?? (activeFormat === 'feed' ? 22 : 25);
     let PILOT_BOX = activeLayout.pilot_box;
     let TEAM_BOX = activeLayout.team_box;
     let CITY_BOX = activeLayout.city_box;
@@ -109,7 +113,10 @@
     }
 
     function syncControls() {
-      if (previewOnly) return;
+      if (previewOnly) {
+        canvas.setAttribute('aria-busy', String(!artworkIsReady()));
+        return;
+      }
       const hasPhoto = Boolean(state.photo);
       const isBusy = state.busy || state.exporting;
       if (registrationSelect) registrationSelect.disabled = isBusy;
@@ -197,7 +204,7 @@
     function drawBoxText(ctx, textVal, startX, centerY, maxWidth, baseFontSize) {
       if (!textVal) return;
       ctx.save();
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = activeLayout.text_color || '#FFFFFF';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
 
@@ -209,7 +216,7 @@
         ctx.font = `800 ${fontSize}px ${TYPE}`;
       }
 
-      ctx.fillText(textVal, startX, centerY);
+      ctx.fillText(textVal, startX, centerY, maxWidth);
       ctx.restore();
     }
 
@@ -479,6 +486,8 @@
         || (activeFormat === 'feed' ? '/static/img/frames/frame_feed_2027.png' : '/static/img/frames/frame_story_2027.png');
 
       editionReady = false;
+      editionOverlay = null;
+      render();
       syncControls();
 
       loadImage(overlayUrl).then(img => {
@@ -488,23 +497,15 @@
         render();
         syncControls();
       }).catch(err => {
-        console.warn('Tentando fallback para overlay:', err);
-        const fallbackUrl = activeFormat === 'feed' ? '/static/img/frames/frame_feed_2027.png' : '/static/img/frames/frame_story_2027.png';
-        loadImage(fallbackUrl).then(img => {
-          if (request !== editionRequest) return;
-          editionOverlay = img;
-          editionReady = true;
-          render();
-          syncControls();
-        }).catch(e => {
-          console.error('Falha crítica ao carregar moldura:', e);
-          syncControls();
-        });
+        if (request !== editionRequest) return;
+        console.error('Falha ao carregar a moldura:', err);
+        announce('A moldura não carregou. Atualize a página e tente novamente.', true);
+        syncControls();
       });
     }
 
     function framingKey() {
-      return `${activeVersion.id || 'default'}:${activeFormat}`;
+      return activeLayout.overlay || `${activeVersion.id || 'default'}:${activeFormat}`;
     }
 
     function saveFraming() {
@@ -512,9 +513,9 @@
     }
 
     function applyFormatLayout() {
-      activeLayout = activeFormat === 'feed' ? activeVersion.feed_layout : activeVersion.layout;
+      activeLayout = pickLayout();
       PHOTO = { ...activeLayout.photo };
-      CUT = activeLayout.cut || (activeFormat === 'feed' ? 22 : 25);
+      CUT = activeLayout.cut ?? (activeFormat === 'feed' ? 22 : 25);
       PILOT_BOX = activeLayout.pilot_box;
       TEAM_BOX = activeLayout.team_box;
       CITY_BOX = activeLayout.city_box;
@@ -593,7 +594,13 @@
     subjectSelect?.addEventListener('change', () => {
       const field = document.getElementById('pilot-name-field');
       if (field) field.hidden = isTeamArtwork();
-      scheduleRender();
+      saveFraming();
+      if (activeLayout !== pickLayout()) {
+        applyFormatLayout();
+        loadEditionArtwork();
+      } else {
+        scheduleRender();
+      }
     });
 
     centerButton?.addEventListener('click', centerPhoto);
@@ -648,8 +655,6 @@
       activeFormat = format;
       applyFormatLayout();
       loadEditionArtwork();
-      render();
-      syncControls();
       announce(`${format === 'feed' ? 'Feed (1080 × 1440)' : 'Story (1080 × 1920)'} selecionado. ${state.photo ? 'Sua foto foi mantida.' : 'Adicione sua foto para começar.'}`);
     }));
 

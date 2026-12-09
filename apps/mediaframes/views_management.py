@@ -18,7 +18,7 @@ def official_frame_preview(request, event_id):
 
 def _official_editor(request, team=False):
     event = request.management_event
-    versions = get_event_versions(event)
+    versions = get_event_versions(event, include_team_layouts=True)
     response = render(request, "events/frames.html", {
         "event": event, "event_versions": versions,
         "selected_version": select_version(request.GET.get("versao"), versions),

@@ -17,6 +17,25 @@ STORY_ART = "img/frames/piloto-confirmado-story-2027-v7.webp"
 FEED_ART = "img/frames/piloto-confirmado-feed-2027-v7.webp"
 FEED_ENABLED = True
 
+THIRD_TRILHAO_PILOT_LAYOUTS = {
+    "layout": {
+        "overlay": "img/frames/piloto-confirmado-story-2027-v8.webp",
+        "photo": {"x": 170, "y": 388, "width": 752, "height": 734},
+        "pilot_box": {"x": 326, "y": 1158, "max_width": 668, "font_size": 35},
+        "city_box": {"x": 260, "y": 1265, "max_width": 248, "font_size": 24},
+        "team_box": {"x": 744, "y": 1257, "max_width": 248, "font_size": 24},
+        "text_color": "#15171c",
+    },
+    "feed_layout": {
+        "overlay": "img/frames/piloto-confirmado-feed-2027-v8.webp",
+        "photo": {"x": 190, "y": 245, "width": 714, "height": 696},
+        "pilot_box": {"x": 338, "y": 976, "max_width": 636, "font_size": 35},
+        "city_box": {"x": 278, "y": 1078, "max_width": 232, "font_size": 24},
+        "team_box": {"x": 738, "y": 1069, "max_width": 232, "font_size": 24},
+        "text_color": "#15171c",
+    },
+}
+
 BASE_LAYOUT = {
     "kind": "event",
     # Arte "Piloto confirmado" v7: janela transparente inclinada; a moldura cobre o que sobra do retângulo.
@@ -77,7 +96,7 @@ def _asset_url(asset):
         return None
 
 
-def get_event_versions(event=None):
+def get_event_versions(event=None, *, include_team_layouts=False):
     versions = deepcopy(EVENT_VERSIONS)
     title = getattr(event, "title", None) or "Evento Equipe Morcego"
     city = getattr(event, "city", None) or ""
@@ -87,7 +106,8 @@ def get_event_versions(event=None):
     location = " · ".join(part for part in (venue, city_state) if part) or "Local a confirmar"
     theme = getattr(event, "theme", None)
     logo_url = _asset_url(getattr(theme, "logo_image", None)) or static("img/logo_emblem.png")
-    is_third_trilhao = getattr(event, "subdomain", None) == "3trilhaotiangua"
+    is_third_trilhao = (getattr(event, "subdomain", None) == "3trilhaotiangua"
+                       or getattr(event, "slug", None) == "3-trilhao-tiangua-off-road-2027")
     if is_third_trilhao:
         logo_url = static("img/logo_3trilhao_2027.png")
     social_url = getattr(theme, "cover_url", "") or (static("img/events/3trilhao-cover-16x9.jpg") if is_third_trilhao else logo_url)
@@ -176,6 +196,13 @@ def get_event_versions(event=None):
             "overlay": static(FEED_ART),
             "pop_out": 0,
         }
+        if is_third_trilhao:
+            for key, pilot_layout in THIRD_TRILHAO_PILOT_LAYOUTS.items():
+                if include_team_layouts:
+                    version[f"team_{key}"] = deepcopy(version[key])
+                version[key].update(deepcopy(pilot_layout), overlay=static(pilot_layout["overlay"]))
+            version["overlay_story"] = version["background_art"] = version["layout"]["overlay"]
+            version["overlay_feed"] = version["feed_layout"]["overlay"]
         version["filename"] = f"eu-vou-{event_slug}-{version['id']}.png"
     return versions
 
