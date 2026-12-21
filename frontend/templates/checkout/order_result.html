@@ -10,16 +10,16 @@
     <div class="payment-dialog-body payment-success">
       <div class="payment-success-emblem"><i data-lucide="check-check" aria-hidden="true"></i></div>
       <span class="payment-kicker">Pedido {{ order.merchant_reference }}</span>
-      <h2 id="payment-success-title">Pagamento confirmado!</h2>
-      <p>{% if provider_verified %}O Mercado Pago aprovou seu pagamento de <strong>R$ {{ order.formatted_total }}</strong>.{% else %}Seu pedido de <strong>R$ {{ order.formatted_total }}</strong> está confirmado no sistema.{% endif %} Seu comprovante já está disponível.</p>
+      <h2 id="payment-success-title">{% if order.is_courtesy %}Inscrição confirmada!{% else %}Pagamento confirmado!{% endif %}</h2>
+      <p>{% if order.sponsor_name %}Inscrição de patrocinador: <strong>{{ order.sponsor_name }}</strong>. Você não precisa pagar nada.{% elif order.is_courtesy %}O cupom <strong>{{ order.applied_coupon_code }}</strong> cobriu o valor total. Você não precisa pagar nada.{% elif provider_verified %}O Mercado Pago aprovou seu pagamento de <strong>R$ {{ order.formatted_total }}</strong>.{% else %}Seu pedido de <strong>R$ {{ order.formatted_total }}</strong> está confirmado no sistema.{% endif %} Seu comprovante já está disponível.</p>
       {% if is_homologation %}<p class="payment-test-notice">Compra de teste aprovada. Nenhum valor real foi cobrado.</p>{% endif %}
       <div class="payment-alert" style="background: rgba(234, 88, 12, 0.12); border: 1.5px solid #ea580c; color: #ffedd5; padding: 16px; border-radius: 12px; margin: 16px 0; text-align: left;">
         <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; margin-bottom: 6px;">
           <i data-lucide="alert-triangle" style="width: 20px; height: 20px; color: #f97316;"></i>
-          <span>ATENÇÃO: SALVE OU TIRE PRINT DO SEU COMPROVANTE AGORA!</span>
+          <span>ATENÇÃO: SALVE SEU COMPROVANTE AGORA!</span>
         </div>
         <p style="margin: 0; font-size: 0.9rem; line-height: 1.5; color: #fed7aa;">
-          Este comprovante com <strong>QR Code</strong> é o seu documento oficial de credenciamento. Baixe o PDF abaixo ou tire print desta tela para apresentar na portaria no dia do evento.
+          Este comprovante com <strong>QR Code</strong> é o seu documento oficial de credenciamento. Baixe o PDF abaixo e guarde no celular para apresentar na portaria no dia do evento.
         </p>
       </div>
       <ul class="payment-list">
@@ -48,7 +48,7 @@
       </ul>
       {% include "checkout/_account_access.html" %}
       <div style="display: flex; flex-direction: column; gap: 8px;">
-        <a class="payment-button" style="background-color: #166534; color: #fff;" href="https://api.whatsapp.com/send?text=Inscri%C3%A7%C3%A3o%20confirmada%20no%20{{ order.event.title|urlencode }}!%20Pedido%20{{ order.merchant_reference }}%20pago.%20Acompanhe%20pelo%20site:%20{{ request.scheme }}://{{ request.get_host }}/minha-conta/" target="_blank" rel="noopener noreferrer"><i data-lucide="share-2" aria-hidden="true"></i> Compartilhar no WhatsApp</a>
+        <a class="payment-button" style="background-color: #166534; color: #fff;" href="https://api.whatsapp.com/send?text=Inscri%C3%A7%C3%A3o%20confirmada%20no%20{{ order.event.title|urlencode }}!%20Pedido%20{{ order.merchant_reference }}%20{% if order.is_courtesy %}confirmado{% else %}pago{% endif %}.%20Acompanhe%20pelo%20site:%20{{ request.scheme }}://{{ request.get_host }}/minha-conta/" target="_blank" rel="noopener noreferrer"><i data-lucide="share-2" aria-hidden="true"></i> Compartilhar no WhatsApp</a>
       </div>
       <p class="payment-help payment-muted">Seu comprovante já está liberado. Na sua conta você vê o QR Code, os números do sorteio e cria a arte de piloto confirmado.</p>
     </div>
@@ -57,12 +57,12 @@
   <div class="payment-centered">
     <div class="payment-status-icon"><i data-lucide="{% if is_paid %}circle-check{% else %}circle-help{% endif %}" aria-hidden="true"></i></div>
     {% if is_paid %}<button type="button" class="payment-button payment-button-secondary" data-open-payment>Ver confirmação e comprovante</button>{% endif %}
-    <h1>{% if is_paid %}Pagamento confirmado{% elif order.status == 'PAID_NEEDS_REVIEW' %}Pagamento em conferência{% elif order.status == 'REFUNDED' %}Pagamento devolvido{% elif order.status == 'PARTIALLY_REFUNDED' %}Devolução parcial registrada{% elif order.status == 'EXPIRED' %}Prazo da reserva encerrado{% elif order.status == 'CANCELED' %}Pedido cancelado{% else %}Pagamento ainda não confirmado{% endif %}</h1>
+    <h1>{% if order.is_courtesy %}Inscrição confirmada{% elif is_paid %}Pagamento confirmado{% elif order.status == 'PAID_NEEDS_REVIEW' %}Pagamento em conferência{% elif order.status == 'REFUNDED' %}Pagamento devolvido{% elif order.status == 'PARTIALLY_REFUNDED' %}Devolução parcial registrada{% elif order.status == 'EXPIRED' %}Prazo da reserva encerrado{% elif order.status == 'CANCELED' %}Pedido cancelado{% else %}Pagamento ainda não confirmado{% endif %}</h1>
     <p class="payment-muted">{{ order.event.title }}</p>
     <section class="payment-card" style="text-align:left">
       <span class="payment-kicker">Pedido {{ order.merchant_reference }}</span>
       {% if order.applied_coupon_code %}<p class="payment-muted">Cupom usado nesta compra: <strong>{{ order.applied_coupon_code }}</strong> · Desconto: R$ {{ order.formatted_discount }}</p>{% endif %}
-      <p class="payment-muted">Itens: R$ {{ order.formatted_base_total }} · Taxa do pagamento: R$ {{ order.formatted_payment_fee }}</p><div class="payment-total"><span>Valor do pedido</span><strong>R$ {{ order.formatted_total }}</strong></div>
+      <p class="payment-muted">{% if order.is_courtesy %}Valor da inscrição: R$ {{ order.formatted_gross }} · Sem taxa{% else %}Itens: R$ {{ order.formatted_base_total }} · Taxa do pagamento: R$ {{ order.formatted_payment_fee }}{% endif %}</p><div class="payment-total"><span>Valor do pedido</span><strong>R$ {{ order.formatted_total }}</strong></div>
       {% if is_paid %}
         <div class="payment-alert" style="background: rgba(234, 88, 12, 0.12); border: 1.5px solid #ea580c; color: #ffedd5; padding: 16px; border-radius: 12px; margin: 16px 0; text-align: left;">
           <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; margin-bottom: 6px;">
@@ -73,7 +73,7 @@
             Sua inscrição está 100% confirmada e seus termos foram aceitos. <strong>Baixe o comprovante em PDF com QR Code abaixo</strong> para apresentar no dia do evento.
           </p>
         </div>
-        <p>{% if provider_verified %}O Mercado Pago confirmou o pagamento.{% else %}O pedido consta como pago no sistema.{% endif %} Veja sua inscrição e comprovante abaixo:</p>
+        <p>{% if order.sponsor_name %}Inscrição de patrocinador, sem nenhum pagamento.{% elif order.is_courtesy %}Seu cupom cobriu o valor total, sem nenhum pagamento.{% elif provider_verified %}O Mercado Pago confirmou o pagamento.{% else %}O pedido consta como pago no sistema.{% endif %} Veja sua inscrição e comprovante abaixo:</p>
         <ul class="payment-list">
           {% for line in order.lines.all %}
             <li>
@@ -100,7 +100,7 @@
         </ul>
         {% include "checkout/_account_access.html" %}
         <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px;">
-          <a class="payment-button" style="background-color: #166534; color: #fff;" href="https://api.whatsapp.com/send?text=Inscri%C3%A7%C3%A3o%20confirmada%20no%20{{ order.event.title|urlencode }}!%20Pedido%20{{ order.merchant_reference }}%20pago.%20Acompanhe%20pelo%20site:%20{{ request.scheme }}://{{ request.get_host }}/minha-conta/" target="_blank" rel="noopener noreferrer"><i data-lucide="share-2" aria-hidden="true"></i> Compartilhar Inscrição no WhatsApp</a>
+          <a class="payment-button" style="background-color: #166534; color: #fff;" href="https://api.whatsapp.com/send?text=Inscri%C3%A7%C3%A3o%20confirmada%20no%20{{ order.event.title|urlencode }}!%20Pedido%20{{ order.merchant_reference }}%20{% if order.is_courtesy %}confirmado{% else %}pago{% endif %}.%20Acompanhe%20pelo%20site:%20{{ request.scheme }}://{{ request.get_host }}/minha-conta/" target="_blank" rel="noopener noreferrer"><i data-lucide="share-2" aria-hidden="true"></i> Compartilhar Inscrição no WhatsApp</a>
         </div>
       {% elif order.status == 'PAID_NEEDS_REVIEW' %}
         <p>A organização precisa conferir o pagamento e a disponibilidade da reserva antes de liberar a inscrição. Não faça outro pagamento.</p>

@@ -112,7 +112,8 @@ def cancel_paid_order(*,event,order_id,data,actor,request=None,_saved_receipts):
     amount=refundable_amount(order)
     base_reg_ids=list(Registration.objects.select_for_update().filter(source_order_line__order=order).order_by('pk').values_list('pk',flat=True))
     if Order.objects.filter(Q(lines__raffle__isnull=False)|Q(lines__addon__isnull=False),
-            lines__linked_registration_id__in=base_reg_ids,status__in=[OrderStatus.PAID,OrderStatus.PARTIALLY_REFUNDED]).exists():
+            lines__linked_registration_id__in=base_reg_ids,status__in=[OrderStatus.PAID,OrderStatus.PARTIALLY_REFUNDED]).exclude(pk=order.pk).exists():
+        # Extras comprados junto com a inscrição são devolvidos neste mesmo pedido; só compras separadas bloqueiam.
         raise ValidationError('Há compras extras pagas ou parcialmente devolvidas vinculadas a esta inscrição. Registre primeiro a devolução dos produtos extras no financeiro da edição e dos números extras no financeiro do sorteio. A inscrição permanece ativa.')
     if not data.get('confirmed') or not amount or data['amount']!=amount:raise ValidationError('Confirme a devolução integral do saldo exibido, já realizada ao comprador.')
     if data['returned_on']>timezone.localdate() or not data['reference'].strip() or len(data['reason'].strip())<10:raise ValidationError('Revise a data, a referência e o motivo da devolução.')
@@ -121,9 +122,10 @@ def cancel_paid_order(*,event,order_id,data,actor,request=None,_saved_receipts):
         channel=RefundChannel.EXTERNAL,
         provider_ref=data['reference'],reason_code='ADMIN_CANCELLATION',reason_notes=data['reason'],approved_by=actor,completed_at=completed)
     save_receipt(refund,data.get('proof_asset'),_saved_receipts)
-    raffle_id=order.lines.filter(raffle__isnull=False).values_list('raffle_id',flat=True).first()
-    FinancialEntry.objects.create(event=event,order=order,raffle_id=raffle_id,kind=FinancialEntryKind.ESTORNO_SORTEIO if raffle_id else FinancialEntryKind.REEMBOLSO,amount_cents_signed=-amount,
-        recognized_at=completed,posted_by=actor,source_reference=f'MANUAL-REFUND-{refund.pk}',description=f'Devolução já realizada — {order.merchant_reference}')
+    from apps.payments.services import split_by_item
+    for kind,raffle_id,tag,value in split_by_item(order,-amount,refund=True) or [(FinancialEntryKind.REEMBOLSO,None,'',-amount)]:
+        FinancialEntry.objects.create(event=event,order=order,raffle_id=raffle_id,kind=kind,amount_cents_signed=value,
+            recognized_at=completed,posted_by=actor,source_reference=f'MANUAL-REFUND-{refund.pk}'+(f'-{tag}' if tag else ''),description=f'Devolução já realizada — {order.merchant_reference}')
     order.status=OrderStatus.REFUNDED;order.save(update_fields=['status','updated_at'])
     _suspend_registrations(order,canceled=True)
     _release_capacity(order,include_committed=True)

@@ -34,6 +34,15 @@ def webhook_signature_parts(signature):
     return ts, digest
 
 
+def payer_email(order):
+    """O Mercado Pago exige um e-mail; pedido sem e-mail usa um endereço técnico do próprio pedido."""
+    from apps.identity.onboarding import NO_EMAIL_DOMAIN
+    email = (order.purchaser_email or "").strip()
+    if email and not email.endswith("@" + NO_EMAIL_DOMAIN):
+        return email
+    return f"pedido-{order.merchant_reference.lower()}@equipemorcego.com"
+
+
 class MercadoPagoGateway:
     """Pix and tokenized cards use the same /v1/payments contract."""
     def __init__(self, configuration=None):
@@ -109,7 +118,7 @@ class MercadoPagoGateway:
                 "metadata": {"order_id": str(order.id), "charge_attempt_id": str(charge.id),
                     "environment": self.environment, "collector_id": self.collector_id,
                     "items_cents": charge.amount_cents-charge.passed_fee_cents, "payment_fee_cents": charge.passed_fee_cents},
-                "payer": {"email": order.purchaser_email}}
+                "payer": {"email": payer_email(order)}}
 
     def create_pix_payment(self, charge):
         self.require_configuration()

@@ -180,6 +180,7 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
     cap_resource.save()
 
     first_registration = Registration.objects.filter(source_order_line__order=order).first()
+    registrations_total = gross_total
 
     # 3.1. Números extras: aceita um número (sorteio principal) ou {id_do_sorteio: quantidade}.
     from apps.events.models_raffles import MotorcycleRaffle
@@ -290,7 +291,8 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
                 idempotency_key=f"HOLD-ADDON-{order.id}-{addon_line.id}"
             )
 
-    # 4. Aplicar cupom se houver
+    # 4. Aplicar cupom se houver. Ele vale só para o valor das inscrições: números de sorteio e produtos
+    # extras são sempre pagos (senão um cupom de 100% distribuiria números de graça).
     discount_total = 0
     if coupon_code:
         coupon = Coupon.objects.select_for_update().filter(event=event, code_upper=coupon_code).first()
@@ -298,9 +300,9 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
             raise ValidationError('Este cupom não existe, está desativado, fora da validade ou esgotado. Revise o código ou remova o cupom para continuar sem desconto.')
         else:
             if coupon.kind == "PERCENT":
-                discount_total = min(gross_total, gross_total * coupon.percent_off // 100)
+                discount_total = min(registrations_total, registrations_total * coupon.percent_off // 100)
             else:
-                discount_total = min(gross_total, coupon.value_cents)
+                discount_total = min(registrations_total, coupon.value_cents)
 
             coupon.used_count += 1
             coupon.save()
@@ -318,10 +320,10 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
     order.total_cents = net_total
     order.save()
 
-    # Ratear desconto entre as linhas
+    # Ratear desconto entre as linhas de inscrição
     if discount_total > 0 and num_participants > 0:
-        lines = list(order.lines.order_by("pk"))
-        # Rateio pelo valor cheio de cada linha (preço x quantidade); a soma das linhas fecha com o total do pedido.
+        lines = list(order.lines.filter(registration__isnull=False).order_by("pk"))
+        # Rateio pelo valor cheio de cada linha (preço x quantidade); a soma de todas as linhas fecha com o total do pedido.
         line_gross = [line.net_cents for line in lines]
         base = sum(line_gross) or 1
         discounts = [discount_total * value // base for value in line_gross]

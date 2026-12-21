@@ -62,7 +62,7 @@ def purchase_access(request, order_id):
         return render(request, "identity/purchase_access.html", context, status=409)
     if request.method == "GET":
         return render(request, "identity/purchase_access.html", context)
-    decision = rate_limit_request(request, "purchase-access", ip_limit=40, account=order.purchaser_email.lower().strip(), account_limit=20 if one_tap else 10)
+    decision = rate_limit_request(request, "purchase-access", ip_limit=40, account=order.access_key, account_limit=20 if one_tap else 10)
     if not decision.allowed:
         context["access_error"] = "Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente."
         response = render(request, "identity/purchase_access.html", context, status=429)
@@ -94,7 +94,7 @@ def purchase_access(request, order_id):
             locked.purchaser_user = user
             locked.save(update_fields=["purchaser_user", "updated_at"])
             action = "CHECKOUT_ACCOUNT_LINKED"
-    reset_rate_limit("purchase-access:account", order.purchaser_email.lower().strip())
+    reset_rate_limit("purchase-access:account", order.access_key)
     return _enter_buyer_account(request, order, user, action=action)
 
 
@@ -152,7 +152,7 @@ def order_code_access(request):
     if request.POST.get("prepare"):
         return redirect("identity:purchase_access", order_id=order.pk)
     scope = "first-access" if new_account else "login"
-    decision = rate_limit_request(request, scope, ip_limit=40, account=order.purchaser_email.lower().strip(), account_limit=20 if new_account else 10)
+    decision = rate_limit_request(request, scope, ip_limit=40, account=order.access_key, account_limit=20 if new_account else 10)
     if not decision.allowed:
         context["access_error"] = "Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente."
         if new_account:
@@ -190,6 +190,6 @@ def order_code_access(request):
     order.refresh_from_db()
     link_buyer_registration(order, user)
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-    reset_rate_limit(scope + ":account", order.purchaser_email.lower().strip())
+    reset_rate_limit(scope + ":account", order.access_key)
     messages.success(request, "Sua conta está pronta. Acompanhe suas inscrições e conclua os termos de cada participante.")
     return redirect(purchased_art_url(request.user, order) or "minha_conta:dashboard")

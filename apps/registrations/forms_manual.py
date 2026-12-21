@@ -40,8 +40,8 @@ class ManualRegistrationForm(PaymentReceiptForm):
     request_token = forms.CharField(widget=forms.HiddenInput)
     name = forms.CharField(label="Nome completo do piloto", max_length=150)
     cpf = forms.CharField(label="CPF do piloto", max_length=14, widget=forms.TextInput(attrs={"data-mask": "cpf", "inputmode": "numeric", "autocomplete": "off"}))
-    email = forms.EmailField(label="E-mail do responsável pelo acesso", max_length=254,
-        help_text="A conta e a inscrição ficarão no acesso do responsável informado. Confira o endereço com o participante.")
+    email = forms.EmailField(label="E-mail do responsável (opcional)", max_length=254, required=False,
+        help_text="Se não tiver, deixe em branco: o piloto entra no site com o CPF e o código do pedido, que está no comprovante.")
     phone = forms.CharField(label="WhatsApp", max_length=30, widget=forms.TextInput(attrs={"data-mask": "phone", "inputmode": "tel"}))
     city = forms.CharField(label="Cidade", max_length=100)
     state = forms.RegexField(label="UF", regex=r"^[A-Za-z]{2}$", max_length=2, widget=forms.TextInput(attrs={"data-mask": "uf"}))
@@ -50,7 +50,11 @@ class ManualRegistrationForm(PaymentReceiptForm):
     shirt = forms.ChoiceField(label="Camiseta", required=False, choices=[])
     vehicle = forms.ChoiceField(label="Veículo / modalidade", choices=VehicleType.choices, initial=VehicleType.MOTO, required=False)
     notes = forms.CharField(label="Motivo / observação do cadastro manual", max_length=1000, widget=forms.Textarea(attrs={"rows": 3}))
-    payment_state = forms.ChoiceField(label="Situação do pagamento", choices=[("pending", "Aguardar pagamento — reserva por 35 minutos"), ("received", "Pagamento integral já recebido")])
+    payment_state = forms.ChoiceField(label="Situação do pagamento", choices=[("pending", "Aguardar pagamento — reserva por 35 minutos"), ("received", "Pagamento integral já recebido"),
+        ("sponsor", "Inscrição de patrocinador (não cobra)")])
+    sponsor_name = forms.CharField(label="Nome do patrocinador", max_length=150, required=False,
+        help_text="Escolha um patrocinador da lista ou digite o nome.",
+        widget=forms.TextInput(attrs={"list": "event-sponsors", "autocomplete": "off", "placeholder": "Ex.: Loja do João"}))
 
     def __init__(self, *args, event, can_receive, **kwargs):
         super().__init__(*args, **kwargs)
@@ -63,11 +67,20 @@ class ManualRegistrationForm(PaymentReceiptForm):
         if not can_receive:
             self.fields["payment_state"].choices = self.fields["payment_state"].choices[:1]
 
+    def clean(self):
+        data = super().clean()
+        data["sponsor_name"] = " ".join((data.get("sponsor_name") or "").split())
+        if data.get("payment_state") != "sponsor":
+            data["sponsor_name"] = ""
+        elif not data["sponsor_name"] and "sponsor_name" not in self.errors:
+            self.add_error("sponsor_name", "Informe o nome do patrocinador.")
+        return data
+
     def clean_cpf(self):
         return normalize_cpf(self.cleaned_data["cpf"])
 
     def clean_email(self):
-        return self.cleaned_data["email"].strip().lower()
+        return (self.cleaned_data.get("email") or "").strip().lower()
 
     def clean_state(self):
         return self.cleaned_data["state"].upper()

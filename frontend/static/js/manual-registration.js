@@ -21,6 +21,8 @@
   const received = form.querySelector('[data-received-fields]');
   const total = form.querySelector('[data-manual-total]');
   const format = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
+  const sponsor = form.querySelector('[data-sponsor-fields]');
+  const photoSubmit = form.querySelector('[data-photo-submit]');
   function refreshSizes() {
     const selected = catalog[lot.value];
     if (!selected) { total.textContent = 'Selecione o pacote para conferir o total.'; return; }
@@ -39,13 +41,23 @@
     const selected = catalog[lot.value];
     if (!selected) return;
     const size = selected.sizes.find(size => size.code === shirt.value);
-    total.textContent = `Total da inscrição: ${format.format((selected.price + (size?.extra || 0)) / 100)}. Valor conferido novamente ao salvar.`;
+    const value = format.format((selected.price + (size?.extra || 0)) / 100);
+    total.textContent = payment.value === 'sponsor'
+      ? `Total a cobrar: ${format.format(0)}. Inscrição de patrocinador (valor normal: ${value}).`
+      : `Total da inscrição: ${value}. Valor conferido novamente ao salvar.`;
+  }
+  function toggle(section, visible) {
+    if (!section) return;
+    section.hidden = !visible;
+    section.style.display = visible ? '' : 'none';
+    for (const input of section.querySelectorAll('input, select, textarea')) input.disabled = !visible;
   }
   function refreshPayment() {
-    if (!received) return;
-    received.hidden = payment.value !== 'received';
-    received.style.display = received.hidden ? 'none' : '';
-    for (const input of received.querySelectorAll('input, select, textarea')) input.disabled = received.hidden;
+    toggle(received, payment.value === 'received');
+    toggle(sponsor, payment.value === 'sponsor');
+    // A arte diz "piloto confirmado": só depois do pagamento ou da isenção.
+    if (photoSubmit) photoSubmit.hidden = payment.value === 'pending';
+    refreshTotal();
   }
   lot.addEventListener('change', refreshSizes);
   shirt.addEventListener('change', refreshTotal);

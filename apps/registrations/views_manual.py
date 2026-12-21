@@ -18,7 +18,7 @@ from apps.core.utils import log_audit
 from apps.payments.services import expire_stale_orders
 from .forms_manual import ManualRegistrationForm, PaymentReceiptForm, PAYMENT_METHODS
 from .manual import create_manual_registration, confirm_manual_receipt
-from .models import ManualRegistration
+from .models import ManualRegistration, Registration
 
 FORM_SALT = "manual-registration-form-v1"
 ACCESS_SALT = "manual-registration-access-v1"
@@ -35,7 +35,18 @@ def private_manual(view):
 
 
 def _payload_hash(post):
-    return hashlib.sha256(json.dumps(sorted((k, post.getlist(k)) for k in post if k not in {"csrfmiddlewaretoken", "request_token"}), ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(sorted((k, post.getlist(k)) for k in post if k not in {"csrfmiddlewaretoken", "request_token", "next_step"}), ensure_ascii=False).encode()).hexdigest()
+
+
+def _after_create(request, event, entry):
+    """Vai para a foto com moldura quando pedido; a arte diz "piloto confirmado", então espera a confirmação."""
+    if request.POST.get("next_step") == "photo":
+        from apps.mediaframes.access import is_confirmed_pilot
+        reg = Registration.objects.select_related("source_order_line__order", "source_order_line__product").get(pk=entry.registration_id)
+        if is_confirmed_pilot(reg):
+            return redirect("gestao:registration_art", event_id=event.pk, reg_id=reg.pk)
+        messages.info(request, "A foto com a moldura fica disponível nesta ficha para pilotos com a inscrição confirmada.")
+    return redirect("gestao:registration_detail", event_id=event.pk, reg_id=entry.registration_id)
 
 
 @private_manual
@@ -63,7 +74,7 @@ def manual_registration_create(request, event_id):
             request_hash = _payload_hash(request.POST)
             existing = ManualRegistration.objects.filter(request_key=key, created_by=request.user, registration__event=event).first()
             if existing and existing.request_hash == request_hash:
-                return redirect("gestao:registration_detail", event_id=event.pk, reg_id=existing.registration_id)
+                return _after_create(request, event, existing)
             if form.is_valid():
                 try:
                     expire_stale_orders(event_id=event.pk)
@@ -76,8 +87,9 @@ def manual_registration_create(request, event_id):
                 except OperationalError:
                     form.add_error(None, "Outra operação está em andamento. Aguarde alguns segundos e tente novamente com este mesmo formulário.")
                 else:
-                    messages.success(request, "Inscrição manual cadastrada. Confira a ficha e entregue o link de acesso ao responsável.")
-                    return redirect("gestao:registration_detail", event_id=event.pk, reg_id=entry.registration_id)
+                    messages.success(request, "Inscrição de patrocinador confirmada. Nada foi cobrado nem lançado no caixa." if entry.sponsor_name
+                        else "Inscrição manual cadastrada. Confira a ficha e entregue o link de acesso ao responsável.")
+                    return _after_create(request, event, entry)
     catalog = {}
     for lot in form.fields["lot"].queryset.prefetch_related("product__variants"):
         variants = [v for v in lot.product.variants.all() if v.kind == "SHIRT_SIZE"]
@@ -85,7 +97,8 @@ def manual_registration_create(request, event_id):
         if not lot.product.includes_shirt:
             sizes = [{"code": "", "label": "Pacote sem camiseta", "extra": 0}]
         catalog[str(lot.pk)] = {"price": lot.price_cents, "sizes": sizes}
-    return render(request, "gestao/registrations/manual_form.html", {"event": event, "form": form, "can_receive": can_receive, "manual_catalog": catalog},
+    return render(request, "gestao/registrations/manual_form.html", {"event": event, "form": form, "can_receive": can_receive, "manual_catalog": catalog,
+                  "sponsor_names": event.sponsors.order_by("name").values_list("name", flat=True).distinct() if can_receive else []},
                   status=400 if request.method == "POST" else 200)
 
 

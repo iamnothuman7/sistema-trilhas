@@ -3,6 +3,8 @@ from django.db import transaction
 from apps.checkout.models import Order, OrderStatus
 from .models import CheckoutAccount, User
 
+NO_EMAIL_DOMAIN = "sem-email.invalid"
+
 
 @transaction.atomic
 def link_buyer_registration(order, user):
@@ -32,7 +34,8 @@ def provision_buyer_account(order):
     if locked.purchaser_user_id:
         link_buyer_registration(locked, locked.purchaser_user)
         return None
-    email = locked.purchaser_email.strip().lower()
+    # Sem e-mail, a conta ganha um endereço interno (que nunca recebe mensagem) e o acesso é por CPF + código do pedido.
+    email = locked.purchaser_email.strip().lower() or f"{locked.merchant_reference.lower()}@{NO_EMAIL_DOMAIN}"
     # An email typed into checkout is not authentication to an existing account.
     user, created = User.objects.get_or_create(email=email, defaults={
         "full_name": locked.purchaser_name, "phone": locked.purchaser_phone,

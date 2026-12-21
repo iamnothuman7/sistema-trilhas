@@ -156,6 +156,20 @@ class Coupon(models.Model):
         now = timezone.now()
         return self.active and (self.valid_from <= now <= self.valid_until) and (self.used_count < self.max_uses)
 
+    @property
+    def situation(self):
+        """Motivo exato para a lista da gestão (antes tudo aparecia como "Expirado / Esgotado")."""
+        now = timezone.now()
+        if not self.active:
+            return "Desativado"
+        if self.used_count >= self.max_uses:
+            return "Esgotado"
+        if now < self.valid_from:
+            return "Ainda não começou"
+        if now > self.valid_until:
+            return "Vencido"
+        return "Válido"
+
 
 class CapacityResourceType(models.TextChoices):
     RAFFLE_TOTAL = 'RAFFLE_TOTAL', 'Números extras online do sorteio'

@@ -51,6 +51,30 @@ def confirm_manual_receipt(*, entry, actor, data, request=None):
 
 
 @transaction.atomic
+def confirm_sponsor_registration(*, entry, actor, request=None):
+    """Confirma a vaga do patrocinador: valor zerado, sem recebimento manual e sem lançamento no caixa."""
+    order = Order.objects.select_for_update().select_related("event").get(pk=entry.registration.source_order_line.order_id)
+    if not can_manage_event(actor, order.event, "finance"):
+        raise PermissionDenied
+    if not entry.sponsor_name or order.status != OrderStatus.RESERVED or order.charge_attempts.exists():
+        raise ValidationError("Esta reserva não pode ser confirmada como inscrição de patrocinador.")
+    if not _commit_capacity(order, timezone.now()):
+        raise ValidationError("Não foi possível confirmar a vaga. Nenhuma inscrição foi criada.")
+    # O valor cheio fica no histórico como desconto, do mesmo jeito do cupom que cobre tudo.
+    for line in order.lines.all():
+        line.allocated_discount_cents, line.net_cents = line.net_cents, 0
+        line.save(update_fields=["allocated_discount_cents", "net_cents"])
+    order.discount_cents, order.total_cents, order.status = order.gross_cents, 0, OrderStatus.PAID
+    order.save(update_fields=["discount_cents", "total_cents", "status", "updated_at"])
+    ReceivableDue.objects.filter(order=order, due_type="FULL").update(amount_cents=0, allocated_paid_cents=0, status="PAID")
+    _activate_registrations(order)
+    provision_buyer_account(order)
+    log_audit(actor=actor, event_id=order.event_id, action="SPONSOR_REGISTRATION_CONFIRMED", entity_type="Order", entity_id=order.pk,
+        diff={"sponsor": entry.sponsor_name, "waived_cents": order.discount_cents}, reason=entry.notes, request=request)
+    return order
+
+
+@transaction.atomic
 def create_manual_registration(*, event, actor, data, request_key, request_hash, request=None):
     if not can_manage_event(actor, event, "registrations"):
         raise PermissionDenied
@@ -67,10 +91,12 @@ def create_manual_registration(*, event, actor, data, request_key, request_hash,
     order = reserve_order(event=event, participants=[participant], buyer={"name": data["name"], "email": data["email"],
         "phone": data["phone"], "document": data["cpf"]}, manual=True)
     entry = ManualRegistration.objects.create(registration=Registration.objects.get(source_order_line__order=order),
-        created_by=actor, request_key=request_key, request_hash=request_hash, notes=data["notes"],
+        created_by=actor, request_key=request_key, request_hash=request_hash, notes=data["notes"], sponsor_name=data.get("sponsor_name", ""),
         access_expires_at=timezone.now()+timedelta(days=7))
     if data["payment_state"] == "received":
         confirm_manual_receipt(entry=entry, actor=actor, data=data, request=request)
+    elif data["payment_state"] == "sponsor":
+        order = confirm_sponsor_registration(entry=entry, actor=actor, request=request)
     log_audit(actor=actor, event_id=event.pk, action="MANUAL_REGISTRATION_CREATED", entity_type="Registration", entity_id=entry.registration_id,
         diff={"order_id": str(order.pk), "payment_state": data["payment_state"], "price_cents": order.total_cents}, reason=data["notes"], request=request)
     return entry

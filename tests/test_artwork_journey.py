@@ -41,7 +41,7 @@ class ArtworkJourneyTests(TestCase):
         url = purchased_art_url(user, order)
         response = self.client.get(reverse("checkout:order_result", args=[order.pk]), follow=True)
         self.assertEqual(response.redirect_chain, [(url, 302)])
-        self.assertContains(response, "Pagamento confirmado. Você está dentro!")
+        self.assertContains(response, "Inscrição confirmada. Você está dentro!")
         self.assertContains(response, 'data-art-format="feed"')
         self.assertContains(response, "piloto-confirmado-feed-2027-v8")
         self.assertContains(response, "piloto-confirmado-story-2027-v8")
@@ -66,7 +66,7 @@ class ArtworkJourneyTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("events:frames", args=[self.event.slug]), {"inscricao": reg.pk, "origem": "compra"})
         self.assertNotContains(response, 'id="story-canvas"')
-        self.assertNotContains(response, "Pagamento confirmado. Você está dentro!")
+        self.assertNotContains(response, "Inscrição confirmada. Você está dentro!")
 
     def test_pilot_overlays_cover_the_photo_window_in_each_format(self):
         original = get_event_versions(self.event)[0]
@@ -108,7 +108,7 @@ class FirstAccessArtworkTests(TestCase):
         response = self.client.post(url, {"new_password1": password, "new_password2": password}, follow=True)
         self.assertEqual(response.redirect_chain, [(purchased_art_url(user, self.order), 302)])
         self.assertContains(response, 'id="story-canvas"')
-        self.assertContains(response, "Pagamento confirmado. Você está dentro!")
+        self.assertContains(response, "Inscrição confirmada. Você está dentro!")
 
 
 class ArtworkExportTests(TestCase):

@@ -93,12 +93,12 @@ def registration_journey(reg, user, terms=None):
         if reg.operational_state == OperationalState.CHECKED_IN:
             journey.update(title="Presença confirmada", message="Seu credenciamento foi realizado. Consulte os benefícios nos detalhes da inscrição.")
     elif terms["can_share_claim"]:
-        journey.update(title="Pagamento confirmado", message="Confirme se esta inscrição é sua ou envie o acesso para quem vai participar.",
+        journey.update(title="Inscrição confirmada" if order.is_courtesy else "Pagamento confirmado", message="Confirme se esta inscrição é sua ou envie o acesso para quem vai participar.",
                        url=detail_url + "#participante", label="Confirmar participante", icon="user-round")
     elif not terms["required_docs"]:
-        journey.update(title="Pagamento confirmado", message="A organização está preparando os termos. Seu QR Code será liberado após o aceite.")
+        journey.update(title="Inscrição confirmada" if order.is_courtesy else "Pagamento confirmado", message="A organização está preparando os termos. Seu QR Code será liberado após o aceite.")
     elif not terms["all_accepted"]:
-        journey.update(title="Pagamento confirmado", message="Falta aceitar os termos do evento para liberar seu QR Code.",
+        journey.update(title="Inscrição confirmada" if order.is_courtesy else "Pagamento confirmado", message="Falta aceitar os termos do evento para liberar seu QR Code.",
                        url=detail_url + "#termos", label="Liberar meu QR Code", icon="qr-code")
         if not terms["is_holder"]:
             journey.update(message="O participante precisa aceitar os termos na própria conta.", label="Ver termos do participante", icon="file-check")

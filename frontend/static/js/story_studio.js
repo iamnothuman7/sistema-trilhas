@@ -164,7 +164,7 @@
       if (uploadLabel) {
         uploadLabel.textContent = state.busy
           ? 'Carregando foto…'
-          : (hasPhoto ? 'Trocar foto' : 'Adicionar minha foto');
+          : (hasPhoto ? 'Trocar foto' : internalEditor ? 'Adicionar foto' : 'Adicionar minha foto');
       }
       if (help) {
         help.textContent = hasPhoto

@@ -380,12 +380,21 @@
 
         <!-- Seção: Cupom e Resumo dos Valores -->
         <section class="registration-card">
-            <label class="form-label">Cupom de desconto, se tiver<input name="coupon_code" class="form-control registration-coupon" value="{{ coupon_code }}" autocomplete="off" placeholder="Ex: MORCEGO10"></label>
+            <label class="form-label" for="couponCode">Cupom, se você recebeu um</label>
+            <div class="coupon-row">
+                <input id="couponCode" name="coupon_code" class="form-control registration-coupon" value="{{ coupon_code }}" maxlength="50" autocomplete="off" autocapitalize="characters" placeholder="Digite o código" aria-describedby="couponFeedback">
+                <button type="button" class="payment-button payment-button-secondary" id="couponApply" data-url="{% url 'checkout:coupon_preview' event.slug %}">Aplicar cupom</button>
+            </div>
+            <p class="coupon-feedback" id="couponFeedback" role="status" aria-live="polite"></p>
+            <div id="couponSummary" hidden>
+                <p class="coupon-line"><span>Valor sem cupom</span><span id="couponGross"></span></p>
+                <p class="coupon-line coupon-line--discount"><span>Desconto do cupom</span><span id="couponDiscount"></span></p>
+            </div>
             <div class="payment-total" style="border-top-color: rgba(236, 206, 181, 0.15);">
-                <span>Subtotal das inscrições</span>
+                <span>Total</span>
                 <strong id="registrationTotal" aria-live="polite" style="color: #ffedd5;">Confira a oferta selecionada</strong>
             </div>
-            <p class="registration-caption">Descontos válidos são calculados ao continuar. O valor final fica disponível antes de qualquer pagamento.</p>
+            <p class="registration-caption">O cupom vale para o valor da inscrição. Números extras do sorteio e produtos extras são pagos à parte. Se o cupom cobrir tudo, sua inscrição é confirmada na hora, sem pagamento.</p>
         </section>
 
         {% include "registrations/_pickup_instructions.html" %}
@@ -483,4 +492,4 @@
     {% endif %}
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/registration.js' %}?v=20261130-dois-sorteios" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/registration.js' %}?v=20261221-cupom" defer></script>{% endblock %}

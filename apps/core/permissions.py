@@ -284,6 +284,7 @@ VIEW_ACTIONS = {
     "manual_registration_create": "registrations",
     "manual_registration_payment": "finance",
     "manual_registration_renew_link": "registrations",
+    "registration_art": "registrations",
     "private_document_download": "finance",
     "catalog_editor": "catalog",
     "lot_remove": "catalog",

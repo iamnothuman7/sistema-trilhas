@@ -10,6 +10,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const buyerSummary = document.getElementById('buyerParticipantSummary');
     const identityFields = ['name', 'document', 'email', 'phone'];
     const originalValues = new WeakMap();
+    const couponInput = document.getElementById('couponCode');
+    const couponButton = document.getElementById('couponApply');
+    const couponFeedback = document.getElementById('couponFeedback');
+    let coupon = null;       // desconto já conferido no servidor
+    let couponChecked = '';  // último código consultado
     form.addEventListener('keydown', function (event) {
         if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
             event.preventDefault();
@@ -66,6 +71,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 + Number(shirt.selectedOptions[0]?.dataset.extraCents || 0);
         });
 
+        const registrationCents = cents; // o cupom vale só para esta parte
+
         // Números extras de cada sorteio (adulto e infantil)
         const kinds = participants.map(function (p) { return p.querySelector('[name="participant_product[]"]')?.selectedOptions[0]?.dataset.kind || ''; });
         form.querySelectorAll('[data-raffle-box]').forEach(function (box) {
@@ -95,14 +102,72 @@ document.addEventListener('DOMContentLoaded', function () {
             cents += qty * price;
         });
 
+        let discount = 0;
+        if (coupon) {
+            discount = Math.min(registrationCents, coupon.kind === 'PERCENT'
+                ? Math.floor(registrationCents * coupon.percent_off / 100) : coupon.value_cents);
+        }
+        const couponSummary = document.getElementById('couponSummary');
+        if (couponSummary) {
+            couponSummary.hidden = !discount;
+            document.getElementById('couponGross').textContent = formatter.format(cents / 100);
+            document.getElementById('couponDiscount').textContent = '- ' + formatter.format(discount / 100);
+        }
+        cents -= discount;
+        const free = discount > 0 && cents === 0;
+        if (coupon && couponFeedback) {
+            couponFeedback.textContent = free ? 'Cupom aplicado! Você não precisa pagar nada.' : 'Cupom aplicado! O total já está com o desconto.';
+        }
+
         const formatted = formatter.format(cents / 100);
         total.textContent = formatted;
         const submitBtn = form.querySelector('.registration-submit');
         if (submitBtn && !submitBtn.disabled) {
-            submitBtn.innerHTML = 'Conferir pedido (' + formatted + ') <i data-lucide="arrow-right" aria-hidden="true"></i>';
+            submitBtn.innerHTML = (free ? 'Confirmar inscrição sem pagar' : 'Conferir pedido (' + formatted + ')') + ' <i data-lucide="arrow-right" aria-hidden="true"></i>';
             if (window.renderTrilhasIcons) window.renderTrilhasIcons();
         }
         syncBuyer();
+    }
+
+    async function checkCoupon() {
+        if (!couponInput || !couponButton) return;
+        const code = couponInput.value.trim().toUpperCase();
+        if (code === couponChecked && (coupon || !code)) return;
+        couponChecked = code;
+        coupon = null;
+        couponFeedback.textContent = code ? 'Conferindo o cupom…' : '';
+        couponFeedback.dataset.state = '';
+        refresh();
+        if (!code) return;
+        const body = new FormData();
+        body.append('coupon_code', code);
+        body.append('csrfmiddlewaretoken', form.querySelector('[name="csrfmiddlewaretoken"]').value);
+        let result;
+        try {
+            const response = await fetch(couponButton.dataset.url, {method: 'POST', body: body, credentials: 'same-origin', headers: {'Accept': 'application/json'}});
+            result = await response.json();
+        } catch (_) {
+            result = {valid: false, message: 'Não conseguimos conferir agora. O cupom será conferido quando você enviar a inscrição.'};
+        }
+        if (couponChecked !== code) return; // o código mudou enquanto a resposta chegava
+        coupon = result.valid ? result : null;
+        couponFeedback.dataset.state = result.valid ? 'ok' : 'error';
+        if (!result.valid) couponFeedback.textContent = result.message;
+        refresh();
+    }
+    if (couponInput && couponButton) {
+        couponButton.addEventListener('click', function () {
+            if (!couponInput.value.trim()) { couponInput.focus(); return; }
+            checkCoupon();
+        });
+        couponInput.addEventListener('change', checkCoupon);
+        couponInput.addEventListener('input', function () {
+            if (coupon && couponInput.value.trim().toUpperCase() !== couponChecked) {
+                coupon = null; couponChecked = ''; couponFeedback.textContent = ''; refresh();
+            }
+        });
+        // Código que voltou do rascunho ou de um envio com erro.
+        setTimeout(checkCoupon, 0);
     }
 
     // Controle dos botões de incremento/decremento (-) (+)

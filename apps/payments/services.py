@@ -93,8 +93,23 @@ def _ledger_split(order, payment_id, amount, suffix, description, refund=False):
 
     A tarifa repassada ao comprador fica junto da maior parte (normalmente a inscrição).
     """
-    if not amount:
+    parts = split_by_item(order, amount, refund=refund)
+    if not parts:
+        if amount:
+            _ledger(order, payment_id, FinancialEntryKind.REEMBOLSO if refund else FinancialEntryKind.RECEITA_INSCRICAO, amount, suffix, description)
         return
+    for kind, raffle_id, tag, value in parts:
+        FinancialEntry.objects.create(event=order.event, order=order, raffle_id=raffle_id, kind=kind, amount_cents_signed=value,
+            source_reference=(f"MP-{payment_id}-{suffix}" if tag == "" else f"MP-{payment_id}-{suffix}-{tag}")[:150], description=description)
+
+
+def split_by_item(order, amount, *, refund=False):
+    """Divide um valor (com sinal) entre inscrição, extras e cada sorteio: [(tipo, sorteio, sufixo, valor)].
+
+    O sufixo fica vazio quando o pedido tem um único tipo de item.
+    """
+    if not amount:
+        return []
     groups = {}
     for line in order.lines.all():
         if line.raffle_id:
@@ -108,18 +123,14 @@ def _ledger_split(order, payment_id, amount, suffix, description, refund=False):
         groups[key] = groups.get(key, 0) + line.net_cents
     base = sum(groups.values())
     if not groups or base <= 0:
-        _ledger(order, payment_id, FinancialEntryKind.REEMBOLSO if refund else FinancialEntryKind.RECEITA_INSCRICAO, amount, suffix, description)
-        return
+        return []
     sign = -1 if amount < 0 else 1
     total = abs(amount)
     keys = sorted(groups, key=lambda k: groups[k], reverse=True)
     parts = {k: total * groups[k] // base if total <= base else groups[k] for k in keys}
     parts[keys[0]] += total - sum(parts.values())
-    for (kind, raffle_id, tag) in keys:
-        value = parts[(kind, raffle_id, tag)]
-        if value:
-            FinancialEntry.objects.create(event=order.event, order=order, raffle_id=raffle_id, kind=kind, amount_cents_signed=sign * value,
-                source_reference=(f"MP-{payment_id}-{suffix}" if len(keys) == 1 else f"MP-{payment_id}-{suffix}-{tag}")[:150], description=description)
+    return [(kind, raffle_id, "" if len(keys) == 1 else tag, sign * parts[(kind, raffle_id, tag)])
+            for (kind, raffle_id, tag) in keys if parts[(kind, raffle_id, tag)]]
 
 
 def _holds_and_resources(order):
@@ -359,7 +370,7 @@ def _activate_registrations(order):
         from apps.identity.models import User, UserPersonLink
         from apps.registrations.models import TermsAcceptance
         p = reg.person
-        user_email = (p.email or order.purchaser_email or "").strip().lower()
+        user_email = (p.email or order.purchaser_email or (order.purchaser_user.email if order.purchaser_user_id else "")).strip().lower()
         if user_email:
             u, _ = User.objects.get_or_create(
                 email=user_email,

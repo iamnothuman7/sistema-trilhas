@@ -87,6 +87,7 @@ class ManualRegistration(models.Model):
     request_key = models.UUIDField(unique=True)
     request_hash = models.CharField(max_length=64)
     notes = models.TextField("Motivo / observação")
+    sponsor_name = models.CharField("Patrocinador (inscrição sem cobrança)", max_length=150, blank=True, default="", db_default="")
     access_nonce = models.UUIDField(default=uuid.uuid4, editable=False)
     access_expires_at = models.DateTimeField()
     access_used_at = models.DateTimeField(null=True, blank=True)

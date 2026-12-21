@@ -107,6 +107,29 @@ class Order(models.Model):
         return cents_to_reais(self.payment_fee_cents)
 
     @property
+    def is_courtesy(self):
+        """Confirmado sem cobrança (cupom de valor total ou patrocinador): nada foi lançado no caixa."""
+        return self.status == OrderStatus.PAID and self.total_cents == 0 and (self.discount_cents > 0 or bool(self.sponsor_name))
+
+    @property
+    def payer_email(self):
+        """E-mail enviado ao Mercado Pago, que exige um. Pedido sem e-mail usa um endereço técnico do próprio pedido."""
+        from apps.payments.gateway import payer_email
+        return payer_email(self)
+
+    @property
+    def access_key(self):
+        """Identifica o comprador nos limites de tentativa, mesmo sem e-mail."""
+        return self.purchaser_email.lower().strip() or str(self.pk)
+
+    @property
+    def sponsor_name(self):
+        """Patrocinador da inscrição manual sem cobrança; vazio nos demais pedidos."""
+        from apps.registrations.models import ManualRegistration
+        return ManualRegistration.objects.filter(registration__source_order_line__order=self).exclude(sponsor_name="").values_list(
+            "sponsor_name", flat=True).first() or ""
+
+    @property
     def formatted_gross(self):
         return cents_to_reais(self.gross_cents)
 

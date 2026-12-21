@@ -153,10 +153,10 @@ class CouponForm(CatalogForm):
         self.fields['percent_off'].disabled = self.selected_kind == 'FIXED'
         self.fields['amount'].required = self.selected_kind == 'FIXED'
         self.fields['amount'].disabled = self.selected_kind == 'PERCENT'
-        self.fields['percent_off'].help_text = 'Informe de 1 a 100. Ex.: 10 significa 10% de desconto.'
-        self.fields['amount'].help_text = 'Valor em reais por pedido. Ex.: 20,00 desconta R$ 20,00.'
+        self.fields['percent_off'].help_text = 'Informe de 1 a 100. Ex.: 10 significa 10% de desconto. Com 100, a inscrição sai sem pagamento.'
+        self.fields['amount'].help_text = 'Valor em reais por pedido. Para patrocinador ou convidado que não vai pagar, informe o valor cheio da inscrição (Ex.: 120,00): a inscrição é confirmada na hora, sem pagamento.'
         self.fields['kind'].help_text = 'Escolha um desconto em reais ou em porcentagem. Só o valor do tipo selecionado é utilizado.'
-        self.fields['max_uses'].help_text = f'{self.instance.used_count} uso(s) já registrado(s). O limite não pode ficar abaixo desse total.'
+        self.fields['max_uses'].help_text = f'{self.instance.used_count} uso(s) já registrado(s). O limite não pode ficar abaixo desse total. Cada pedido gasta 1 uso; crie com a quantidade exata de cortesias.'
         self.fields['code_upper'].help_text = 'Você pode renomear mesmo após o uso. O novo código vale para novas compras; os pedidos anteriores mantêm o código e o desconto registrados na compra.'
 
     def clean_percent_off(self):

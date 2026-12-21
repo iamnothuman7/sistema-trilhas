@@ -289,11 +289,17 @@ def start_registration(request, event_slug):
                 })
 
         try:
-            order = reserve_order(event=event, participants=participants,
-                buyer={"name": purchaser_name, "email": purchaser_email, "phone": purchaser_phone, "document": purchaser_doc},
-                purchaser_user=request.user if request.user.is_authenticated else None,
-                coupon_code=coupon_code, check_budget=check_budget,
-                selected_addons=selected_addons, extra_raffle_tickets=extra_raffle_qty)
+            from .coupons import confirm_coupon_covered_order, is_coupon_covered
+            with transaction.atomic():
+                order = reserve_order(event=event, participants=participants,
+                    buyer={"name": purchaser_name, "email": purchaser_email, "phone": purchaser_phone, "document": purchaser_doc},
+                    purchaser_user=request.user if request.user.is_authenticated else None,
+                    coupon_code=coupon_code, check_budget=check_budget,
+                    selected_addons=selected_addons, extra_raffle_tickets=extra_raffle_qty)
+                # Cupom cobriu tudo: confirma na hora. Se a confirmação falhar, nada fica reservado.
+                covered = is_coupon_covered(order)
+                if covered:
+                    confirm_coupon_covered_order(order.pk)
         except ValidationError as exc:
             for error in exc.messages:
                 messages.error(request, error)
@@ -306,9 +312,29 @@ def start_registration(request, event_slug):
 
         authorized_ids = request.session.get("checkout_order_ids", [])
         request.session["checkout_order_ids"] = [str(value) for value in authorized_ids[-49:]] + [str(order.id)]
-        return redirect("checkout:order_payment", order_id=order.id)
+        return redirect("checkout:order_result" if covered else "checkout:order_payment", order_id=order.id)
 
     return render(request, "checkout/registration_form.html", _registration_context(request, event, products, active_lots))
+
+
+@private_checkout
+@require_POST
+def coupon_preview(request, event_slug):
+    """Mostra o desconto antes de enviar a inscrição. Não reserva nem conta uso; o envio confere tudo de novo."""
+    from apps.catalog.models import Coupon
+    event = get_object_or_404(Event, slug=event_slug)
+    decision = rate_limit_request(request, "coupon-preview", ip_limit=40, window_seconds=900)
+    if not decision.allowed:
+        response = JsonResponse({"valid": False, "message": "Muitas tentativas. O cupom será conferido quando você enviar a inscrição."}, status=429)
+        response["Retry-After"] = str(decision.retry_after)
+        return response
+    code = request.POST.get("coupon_code", "").strip().upper()[:50]
+    coupon = Coupon.objects.filter(event=event, code_upper=code).first() if code and event.is_registration_open else None
+    if not coupon or not coupon.is_valid():
+        return JsonResponse({"valid": False, "message": "Este cupom não existe, venceu ou já foi todo usado. Confira o código."})
+    return JsonResponse({"valid": True, "code": coupon.code_upper, "kind": coupon.kind,
+                         "value_cents": coupon.value_cents if coupon.kind == "FIXED" else 0,
+                         "percent_off": coupon.percent_off if coupon.kind == "PERCENT" else 0})
 
 
 def authorized_order(request, order_id):
@@ -349,7 +375,7 @@ def _payment_context(order, installments=1):
             "publicKey": gateway.public_key,
             "amount": format(Decimal(card_quote.total) / 100, ".2f"),
             "quotedInstallments": installments,
-            "email": order.purchaser_email,
+            "email": order.payer_email,
             "processUrl": reverse("checkout:process_payment", kwargs={"order_id": order.id}),
         },
     }
@@ -367,6 +393,14 @@ def order_payment(request, order_id):
         return redirect("checkout:order_result", order_id=order.id)
     if order.charge_attempts.filter(state__in=[ChargeState.SENT, ChargeState.PENDING, ChargeState.UNKNOWN]).exists():
         return redirect("checkout:order_waiting", order_id=order.id)
+    from .coupons import confirm_coupon_covered_order, is_coupon_covered
+    if is_coupon_covered(order):
+        # Reserva antiga já coberta pelo cupom: não existe meio de pagamento para escolher.
+        try:
+            confirm_coupon_covered_order(order.pk)
+            return redirect("checkout:order_result", order_id=order.id)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
     return render(request, "checkout/payment_options.html", _payment_context(order, request.GET.get('parcelas', 1)))
 
 

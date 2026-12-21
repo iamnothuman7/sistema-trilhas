@@ -1,6 +1,6 @@
 {% extends "gestao/base_gestao.html" %}
 {% load static %}
-{% block extra_js %}<script src="{% static 'js/manual-registration.js' %}?v=20261026" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/manual-registration.js' %}?v=20261221" defer></script>{% endblock %}
 
 {% block title %}Ficha de Inscrição #{{ reg.registration_number }} | Painel Gestão{% endblock %}
 {% block gestao_header %}Ficha do Participante: #{{ reg.registration_number|default:'---' }} - {{ reg.person.full_name }}{% endblock %}
@@ -20,7 +20,7 @@
             </div>
         </div>
         <div class="page-actions">
-            {% if not reg.archived_at %}{% if user_perms.registrations.edit %}<a class="btn btn-secondary record-action" href="{% url 'gestao:registration_edit' event.id reg.id %}" aria-label="Editar cadastro" title="Editar cadastro"><i data-lucide="pencil" aria-hidden="true"></i><span class="record-action-label">Editar cadastro</span></a>{% endif %}{% if user_perms.registrations.cancel and management_permissions.finance and reg.source_order_line.order.status == 'PAID' %}<a class="btn btn-secondary" href="{% url 'gestao:registration_refund' event.id reg.id %}">Cancelar e registrar devolução</a>{% endif %}{% endif %}
+            {% if not reg.archived_at %}{% if user_perms.registrations.edit %}<a class="btn btn-secondary record-action" href="{% url 'gestao:registration_edit' event.id reg.id %}" aria-label="Editar cadastro" title="Editar cadastro"><i data-lucide="pencil" aria-hidden="true"></i><span class="record-action-label">Editar cadastro</span></a>{% endif %}{% if user_perms.registrations.cancel and reg.source_order_line.order.is_courtesy %}<a class="btn btn-secondary" href="{% url 'gestao:registration_remove' event.id reg.id %}">Cancelar inscrição {% if reg.source_order_line.order.sponsor_name %}de patrocinador{% else %}por cupom{% endif %}</a>{% elif user_perms.registrations.cancel and management_permissions.finance and reg.source_order_line.order.status == 'PAID' %}<a class="btn btn-secondary" href="{% url 'gestao:registration_refund' event.id reg.id %}">Cancelar e registrar devolução</a>{% endif %}{% endif %}
             {% if user_perms.registrations.print or user_perms.registrations.view %}<a class="btn btn-secondary" href="{% url 'minha_conta:registration_pdf' reg.id %}"><i data-lucide="file-down" aria-hidden="true"></i> Comprovante PDF</a>{% endif %}
             <span class="badge {% if reg.commercial_state == 'ACTIVE' %}badge-success{% else %}badge-warning{% endif %}">
                 {{ reg.get_commercial_state_display }}
@@ -33,10 +33,13 @@
 </div>
 
 {% if management_permissions.finance and reg.source_order_line.order.applied_coupon_code %}<section class="card mg-section-gap"><h2>Cupom usado na compra</h2><p><strong>{{ reg.source_order_line.order.applied_coupon_code }}</strong> · Desconto no pedido: R$ {{ reg.source_order_line.order.formatted_discount }}. O código histórico é preservado mesmo se o cupom for renomeado no catálogo.</p></section>{% endif %}
+{% if can_create_art %}<section class="card mg-section-gap mg-row" aria-labelledby="art-heading"><div><h2 id="art-heading">Foto do piloto com a moldura</h2><p>Tire ou escolha uma foto. O nome, a cidade e a equipe já entram na moldura oficial.</p></div><a class="btn btn-primary" href="{% url 'gestao:registration_art' event.id reg.id %}"><i data-lucide="camera" aria-hidden="true"></i>Criar foto com a moldura</a></section>{% endif %}
 {% if manual_entry %}
 <section class="card mg-stack mg-section-gap" aria-labelledby="manual-heading">
 <div class="card-header"><div><h2 id="manual-heading">Cadastro manual</h2><p>Registrado por {{ manual_entry.created_by.full_name }} em {{ manual_entry.created_at|date:"d/m/Y H:i" }}.</p></div></div>
+{% if manual_entry.sponsor_name %}<p><span class="badge badge-info">Inscrição de patrocinador</span> <strong>{{ manual_entry.sponsor_name }}</strong> · Nada foi cobrado nem lançado no caixa.</p>{% endif %}
 <p>{{ manual_entry.notes }}</p>
+{% if not reg.source_order_line.order.purchaser_email and reg.source_order_line.order.status == 'PAID' %}<p>Cadastro sem e-mail. O piloto entra no site com o CPF e o código <strong>{{ reg.source_order_line.order.merchant_reference }}</strong>.</p>{% endif %}
 {% for evidence in manual_evidences %}<p><strong>Pagamento manual confirmado:</strong> {{ evidence.method_label }} · conferido por {{ evidence.verified_by.full_name }} em {{ evidence.verified_at|date:"d/m/Y H:i" }}.</p>{% endfor %}
 {% if can_confirm_manual %}<a class="btn btn-primary" href="{% url 'gestao:manual_registration_payment' event.id reg.id %}"><i data-lucide="banknote" aria-hidden="true"></i>Confirmar valor recebido</a>{% endif %}
 {% if manual_access_url %}<div class="form-group"><label class="form-label" for="manualAccessUrl">Link de acesso do responsável</label><input class="form-control" type="text" id="manualAccessUrl" value="{{ manual_access_url }}" readonly><small class="form-help">Copie e envie somente ao responsável. Uso único, válido até {{ manual_entry.access_expires_at|date:"d/m/Y H:i" }}.{% if reg.source_order_line.order.status == 'RESERVED' %} A reserva sem pagamento expira em {{ reg.source_order_line.order.expires_at|date:"d/m/Y H:i" }}.{% endif %}</small></div><button class="btn btn-secondary" type="button" data-copy-manual-link="manualAccessUrl"><i data-lucide="copy" aria-hidden="true"></i>Copiar link</button><p class="form-help" id="manual-copy-status" role="status"></p>

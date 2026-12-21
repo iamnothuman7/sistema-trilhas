@@ -12,11 +12,12 @@ function setup() {
   shirt.replaceChildren=()=>{shirt.options=[];shirt.value='';};
   shirt.append=option=>{shirt.options.push(option);if(shirt.options.length===1)shirt.value=option.value;};
   const fields=[{disabled:false},{disabled:false}], received={style:{},querySelectorAll:()=>fields}, total={};
-  const form={querySelector(selector) {return {'[name="lot"]':lot,'[name="shirt"]':shirt,'[name="payment_state"]':payment,'[data-received-fields]':received,'[data-manual-total]':total}[selector];}};
+  const sponsorFields=[{disabled:false}], sponsor={style:{},querySelectorAll:()=>sponsorFields}, photo={};
+  const form={querySelector(selector) {return {'[name="lot"]':lot,'[name="shirt"]':shirt,'[name="payment_state"]':payment,'[data-received-fields]':received,'[data-manual-total]':total,'[data-sponsor-fields]':sponsor,'[data-photo-submit]':photo}[selector];}};
   const catalog={lot1:{price:12000,sizes:[{code:'M',label:'M',extra:0},{code:'GG',label:'GG especial',extra:1500}]},lot2:{price:9000,sizes:[{code:'',label:'Pacote sem camiseta',extra:0}]}};
   vm.runInNewContext(source,{document:{querySelectorAll:()=>[],querySelector:()=>form,
     getElementById:()=>({textContent:JSON.stringify(catalog)}),createElement:()=>({})},Intl});
-  return {lot,shirt,payment,received,fields,total};
+  return {lot,shirt,payment,received,fields,total,sponsor,sponsorFields,photo};
 }
 
 test('total follows only the selected lot and its shirt extra, including a no-shirt package',()=>{
@@ -30,6 +31,14 @@ test('pending payment hides and disables receipt fields; received enables explic
   assert.ok(ui.fields.every(field=>field.disabled));
   ui.payment.value='received';ui.payment.handlers.change();
   assert.equal(ui.received.hidden,false);assert.ok(ui.fields.every(field=>!field.disabled));
+});
+test('sponsor shows only its own field, nothing to charge and the photo shortcut',()=>{
+  const ui=setup();assert.equal(ui.sponsor.hidden,true);assert.equal(ui.photo.hidden,true);
+  ui.payment.value='sponsor';ui.payment.handlers.change();
+  assert.equal(ui.sponsor.hidden,false);assert.equal(ui.sponsorFields[0].disabled,false);
+  assert.equal(ui.received.hidden,true);assert.ok(ui.fields.every(field=>field.disabled));
+  assert.equal(ui.photo.hidden,false);assert.match(ui.total.textContent,/Total a cobrar: R\$.0,00.*120,00/);
+  ui.payment.value='pending';ui.payment.handlers.change();assert.equal(ui.sponsorFields[0].disabled,true);
 });
 test('copy link uses the clipboard and reports a selectable fallback when unavailable',async()=>{
   let handler, copied, focused=false, selected=false;

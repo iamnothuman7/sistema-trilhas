@@ -25,6 +25,12 @@ def is_pilot(reg):
     return kind in (ProductKind.PILOTO, ProductKind.INFANTIL)
 
 
+def is_confirmed_pilot(reg):
+    """Piloto pago (ou isento) e ativo, para a equipe criar a arte pela ficha."""
+    return (reg.commercial_state == CommercialState.ACTIVE and not reg.archived_at
+        and reg.source_order_line.order.status == OrderStatus.PAID and is_pilot(reg))
+
+
 def available_pilot_art(user, *, event=None):
     return [reg for reg in paid_pilot_registrations(user, event=event) if is_pilot(reg)]
 

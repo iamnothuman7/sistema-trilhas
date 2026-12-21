@@ -138,8 +138,11 @@ def build_registration_pdf(reg, *, generated_at=None):
 
     order = reg.source_order_line.order
     details.append(('CÓDIGO DO PEDIDO', f"{order.merchant_reference} (use com o CPF para entrar no site)"))
+    if order.sponsor_name:
+        details.append(('PATROCINADOR', f'{order.sponsor_name} (inscrição sem cobrança)'))
     if order.applied_coupon_code:
-        details.append(('CUPOM', f'{order.applied_coupon_code} (Desconto: R$ {order.formatted_discount})'))
+        details.append(('CUPOM', f'{order.applied_coupon_code} (cobriu o valor total: R$ {order.formatted_discount})' if order.total_cents == 0
+                        else f'{order.applied_coupon_code} (Desconto: R$ {order.formatted_discount})'))
 
     left_table = Table([[paragraph(label, "label"), paragraph(value)] for label, value in details], colWidths=[80, available - 220])
     left_table.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("LEFTPADDING", (0,0), (-1,-1), 0),
