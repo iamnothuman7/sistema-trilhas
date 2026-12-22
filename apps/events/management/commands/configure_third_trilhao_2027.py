@@ -12,7 +12,7 @@ from apps.events.models import Event
 
 
 class Command(BaseCommand):
-    help = "Atualiza o 3º Trilhão para 19–21/03/2027 no estacionamento do Mix Mateus. Sem --apply, apenas mostra."
+    help = "Atualiza o 3º Trilhão para 20–21/03/2027 no estacionamento do Mix Mateus. Sem --apply, apenas mostra."
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
@@ -27,11 +27,11 @@ class Command(BaseCommand):
         if (start.year, start.month, end.year, end.month) != (2027, 3, 2027, 3):
             raise CommandError("O calendário mudou; confira o mês e o ano antes de aplicar.")
         description = event.description or ""
-        description = re.sub(r"(?:19,\s*)*20 e 21 de março de 2027", "19, 20 e 21 de março de 2027",
+        description = re.sub(r"(?:19,\s*)+20 e 21 de março de 2027", "20 e 21 de março de 2027",
                              description, flags=re.IGNORECASE)
         if "Mix Mateus" not in description:
             description = description.rstrip() + " Concentração no estacionamento do Mix Mateus, em Tianguá–CE."
-        desired = {"starts_at": start.replace(day=19), "ends_at": end.replace(day=21),
+        desired = {"starts_at": start.replace(day=20), "ends_at": end.replace(day=21),
                    "venue": "Estacionamento do Mix Mateus", "city": "Tianguá", "state": "CE", "description": description.strip()}
         changes = {field: {"before": str(getattr(event, field)), "after": str(value)}
                    for field, value in desired.items() if getattr(event, field) != value}

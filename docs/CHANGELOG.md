@@ -15,6 +15,7 @@ Histórico do Sistema Trilhas montado a partir do `git log` do repositório, agr
 - **Correção do botão do link**: o acesso enviado pela organização respondia "Proibido (403)" no navegador por causa da política de privacidade da página (`Referrer-Policy`).
 - **Foto com moldura guardada na ficha**: ao baixar a arte (piloto) ou tocar em "Salvar na ficha" (equipe), a cópia já emoldurada aparece na ficha da inscrição. Fica em `private-media`, só para quem acessa inscrições.
 - **Lista de inscrições**: Ver ficha, editar e cancelar na mesma linha e com a mesma altura.
+- **Data na moldura do piloto corrigida** para 20 e 21 de março (artes v9 de Story e Feed).
 - **Local do evento corrigido** para Estacionamento do Mix Mateus, Tianguá/CE. O comprovante passa a mostrar também a cidade.
 - **Comprovante com o nome do piloto**: o arquivo baixado passa a se chamar, por exemplo, `comprovante-Joao-da-Silva-inscricao-27.pdf`; o cartão em imagem segue o mesmo padrão.
 

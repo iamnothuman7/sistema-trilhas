@@ -162,4 +162,4 @@ Comportamentos atuais que merecem revisão (não alteram esta documentação at�
 | Rótulo "DIGITAL" para papel e vendedor no PDF do globo | `apps/events/raffle_pdf.py` | rótulo impreciso |
 | Patrocinadores ordenados pelo texto da cota | página pública | ordem Bronze, Ouro, Prata |
 | Sorteio infantil não pode ser criado pela tela | `apps/events/forms_raffles.py` | precisa de ajuste técnico em evento novo |
-| `sync_trilhao_2027` usa datas 20–21/03/2027 e outro local; `configure_third_trilhao_2027` usa 19–21/03/2027 no Mix Mateus | comandos | rodar um depois do outro sobrescreve; datas oficiais **a confirmar** |
+| `sync_trilhao_2027` e `configure_third_trilhao_2027` regravam datas e local | comandos | os dois usam 20–21/03/2027 no Mix Mateus (confirmado em 22/12/2026) |

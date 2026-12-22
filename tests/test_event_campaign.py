@@ -13,21 +13,21 @@ class EventCampaignTests(TestCase):
     def test_confirmed_calendar_command_is_scoped_dry_run_safe_and_idempotent(self):
         self.event.slug='3-trilhao-tiangua-off-road-2027'
         self.event.subdomain='3trilhaotiangua'
-        self.event.starts_at=datetime(2027,3,20,6,tzinfo=ZoneInfo('America/Fortaleza'))
+        self.event.starts_at=datetime(2027,3,19,6,tzinfo=ZoneInfo('America/Fortaleza'))
         self.event.ends_at=datetime(2027,3,21,18,tzinfo=ZoneInfo('America/Fortaleza'))
-        self.event.description='Dias 20 e 21 de Março de 2027.'
+        self.event.description='Dias 19, 20 e 21 de Março de 2027.'
         self.event.save()
         original_closes=self.event.registration_closes_at
         call_command('configure_third_trilhao_2027',stdout=StringIO())
-        self.event.refresh_from_db();self.assertEqual(self.event.starts_at.day,20)
+        self.event.refresh_from_db();self.assertEqual(self.event.starts_at.day,19)
         call_command('configure_third_trilhao_2027',apply=True,stdout=StringIO())
         self.event.refresh_from_db()
-        self.assertEqual(self.event.starts_at.day,19)
+        self.assertEqual(self.event.starts_at.day,20)
         self.assertEqual(self.event.ends_at.day,21)
         self.assertEqual(self.event.venue,'Estacionamento do Mix Mateus')
         self.assertEqual(self.event.registration_closes_at,original_closes)
-        self.assertIn('19, 20 e 21',self.event.description)
-        self.assertEqual(self.event.description.count('19,'),1)
+        self.assertIn('20 e 21 de março de 2027',self.event.description)
+        self.assertNotIn('19,',self.event.description)
         call_command('configure_third_trilhao_2027',apply=True,stdout=StringIO())
         self.assertEqual(AuditLog.objects.filter(action='EVENT_CONFIRMED_CALENDAR_UPDATED').count(),1)
 

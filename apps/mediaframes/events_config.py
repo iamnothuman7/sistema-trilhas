@@ -19,7 +19,7 @@ FEED_ENABLED = True
 
 THIRD_TRILHAO_PILOT_LAYOUTS = {
     "layout": {
-        "overlay": "img/frames/piloto-confirmado-story-2027-v8.webp",
+        "overlay": "img/frames/piloto-confirmado-story-2027-v9.webp",
         "photo": {"x": 170, "y": 388, "width": 752, "height": 734},
         "pilot_box": {"x": 326, "y": 1158, "max_width": 668, "font_size": 35},
         "city_box": {"x": 260, "y": 1265, "max_width": 248, "font_size": 24},
@@ -27,7 +27,7 @@ THIRD_TRILHAO_PILOT_LAYOUTS = {
         "text_color": "#15171c",
     },
     "feed_layout": {
-        "overlay": "img/frames/piloto-confirmado-feed-2027-v8.webp",
+        "overlay": "img/frames/piloto-confirmado-feed-2027-v9.webp",
         "photo": {"x": 190, "y": 245, "width": 714, "height": 696},
         "pilot_box": {"x": 338, "y": 976, "max_width": 636, "font_size": 35},
         "city_box": {"x": 278, "y": 1078, "max_width": 232, "font_size": 24},

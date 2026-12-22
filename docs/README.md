@@ -91,7 +91,7 @@ Regras de escrita:
 
 ### Pendências "a confirmar" (30/11/2026)
 
-- Datas oficiais do 3º Trilhão: 20–21/03/2027 (`sync_trilhao_2027`) ou 19–21/03/2027 no estacionamento do Mix Mateus (`configure_third_trilhao_2027`).
+- Datas oficiais do 3º Trilhão: **20 e 21/03/2027**, no estacionamento do Mix Mateus, Tianguá/CE (confirmado pela organização em 22/12/2026).
 - Configuração real do gunicorn em produção (5 workers × 4 threads informados; o repositório traz outros valores).
 - Local exato do cron (expiração, conciliação e backup), pasta de destino dos backups e procedimento de envio do código ao servidor.
 - Se o banco de produção está de fato em modo WAL (`PRAGMA journal_mode;`).
