@@ -49,7 +49,7 @@ PARENTS = {
     "event_create": "event_list", "catalog_create": "catalog", "catalog_edit": "catalog",
     "lot_remove": "catalog", "registration_detail": "registration_list",
     "manual_registration_create": "registration_list", "manual_registration_payment": "registration_list",
-    "registration_art": "registration_list",
+    "registration_art": "registration_list", "registration_art_save": "registration_list", "registration_art_file": "registration_list",
     "official_frame_preview": "frames", "team_frame_editor": "frames",
     **{name: "sponsor_bank" for name in (
         "sponsor_list", "sponsor_create", "sponsor_edit", "sponsor_detail", "sponsor_link",

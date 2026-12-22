@@ -29,7 +29,7 @@ class Command(BaseCommand):
         event.subdomain = "3trilhaotiangua"
         event.edition_number = 3
         event.status = EventStatus.PUBLISHED
-        event.venue = "Polo de Lazer de Tianguá / Praça dos Eucaliptos"
+        event.venue = "Estacionamento do Mix Mateus"
         event.starts_at = datetime(2027, 3, 20, 6, 0, tzinfo=TZ_CE)
         event.ends_at = datetime(2027, 3, 21, 18, 0, tzinfo=TZ_CE)
         if not event.registration_opens_at or event.registration_opens_at > timezone.now():

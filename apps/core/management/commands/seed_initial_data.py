@@ -79,7 +79,7 @@ class Command(BaseCommand):
                 "status": EventStatus.PUBLISHED,
                 "city": "Tianguá",
                 "state": "CE",
-                "venue": "Polo de Lazer de Tianguá / Praça dos Eucaliptos",
+                "venue": "Estacionamento do Mix Mateus",
                 "timezone": "America/Fortaleza",
                 "starts_at": datetime(2027, 3, 20, 6, 0, tzinfo=tz_ce),
                 "ends_at": datetime(2027, 3, 21, 18, 0, tzinfo=tz_ce),
@@ -257,7 +257,7 @@ Estou ciente dos riscos inerentes ao esporte off-road e isento a organização d
                 "public_flag": True
             }
         )
-        RouteCheckpoint.objects.get_or_create(route=route, code="CP-01", defaults={"label": "Concentração Polo de Lazer", "sort_order": 1})
+        RouteCheckpoint.objects.get_or_create(route=route, code="CP-01", defaults={"label": "Concentração Estacionamento do Mix Mateus", "sort_order": 1})
         RouteCheckpoint.objects.get_or_create(route=route, code="CP-02", defaults={"label": "Ponto de Apoio Mirante da Serra", "sort_order": 2})
         RouteCheckpoint.objects.get_or_create(route=route, code="CP-03", defaults={"label": "Ponto de Hidratação Cachoeira", "sort_order": 3})
         RouteCheckpoint.objects.get_or_create(route=route, code="CP-04", defaults={"label": "Chegada & Pódio", "sort_order": 4})

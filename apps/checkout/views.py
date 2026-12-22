@@ -381,6 +381,25 @@ def _payment_context(order, installments=1):
     }
 
 
+def _settle_expired_pix(order):
+    """Pix vencido em reserva sem prazo: consulta o Mercado Pago para liberar uma nova cobrança, sem supor que não foi pago."""
+    from apps.payments.gateway import GatewayError
+    from apps.payments.services import refresh_charge, PaymentValidationError
+    if not order.is_open_reservation:
+        return
+    now = timezone.now()
+    charge = order.charge_attempts.first()
+    if not charge or not charge.pix_expiration or charge.pix_expiration > now - timedelta(minutes=1):
+        return
+    claimed = ChargeAttempt.objects.filter(pk=charge.pk, state__in=[ChargeState.SENT, ChargeState.PENDING, ChargeState.UNKNOWN]).filter(
+        Q(last_checked_at__isnull=True) | Q(last_checked_at__lt=now-timedelta(seconds=30))).update(last_checked_at=now)
+    if claimed:
+        try:
+            refresh_charge(charge)
+        except (GatewayError, PaymentValidationError):
+            pass  # A tela de espera continua orientando a consultar ou falar com a equipe.
+
+
 @private_checkout
 def order_payment(request, order_id):
     from apps.payments.services import expire_order
@@ -391,6 +410,7 @@ def order_payment(request, order_id):
         expire_order(order.id)
         messages.error(request, "O prazo da reserva terminou. Fale com a organização se você já efetuou o pagamento.")
         return redirect("checkout:order_result", order_id=order.id)
+    _settle_expired_pix(order)
     if order.charge_attempts.filter(state__in=[ChargeState.SENT, ChargeState.PENDING, ChargeState.UNKNOWN]).exists():
         return redirect("checkout:order_waiting", order_id=order.id)
     from .coupons import confirm_coupon_covered_order, is_coupon_covered
@@ -531,6 +551,8 @@ def process_payment_attempt(request, order_id):
 @private_checkout
 def order_waiting(request, order_id):
     order = authorized_order(request, order_id)
+    _settle_expired_pix(order)
+    order.refresh_from_db(fields=["status", "total_cents", "payment_fee_cents"])
     charge = order.charge_attempts.first()
     if order.status not in {OrderStatus.RESERVED, OrderStatus.AWAITING_PAYMENT}:
         return redirect("checkout:order_result", order_id=order.id)

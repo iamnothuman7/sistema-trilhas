@@ -5,7 +5,7 @@
       const status = document.getElementById('manual-copy-status');
       try {
         await navigator.clipboard.writeText(input.value);
-        status.textContent = 'Link copiado. Envie somente ao responsável pela inscrição.';
+        status.textContent = 'Link copiado. Agora é só colar e enviar ao piloto.';
       } catch {
         input.focus(); input.select();
         status.textContent = 'Link selecionado. Use Copiar no seu dispositivo.';
@@ -22,10 +22,16 @@
   const total = form.querySelector('[data-manual-total]');
   const format = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
   const sponsor = form.querySelector('[data-sponsor-fields]');
+  const reserved = form.querySelector('[data-reserved-note]');
+  const linkNote = form.querySelector('[data-link-note]');
+  const submitLabel = form.querySelector('[data-submit-label]');
+  const vehicle = form.querySelector('[name="vehicle"]');
   const photoSubmit = form.querySelector('[data-photo-submit]');
   function refreshSizes() {
     const selected = catalog[lot.value];
     if (!selected) { total.textContent = 'Selecione o pacote para conferir o total.'; return; }
+    // Pacote infantil já sugere a modalidade; nos demais a pessoa escolhe o veículo.
+    if (vehicle && selected.kid && !vehicle.value) vehicle.value = 'INFANTIL';
     const previous = shirt.value;
     shirt.replaceChildren();
     for (const size of selected.sizes) {
@@ -55,8 +61,11 @@
   function refreshPayment() {
     toggle(received, payment.value === 'received');
     toggle(sponsor, payment.value === 'sponsor');
+    if (reserved) reserved.hidden = payment.value !== 'reserved';
+    if (linkNote) linkNote.hidden = payment.value !== 'link';
+    if (submitLabel) submitLabel.textContent = payment.value === 'link' ? 'Cadastrar e gerar link' : 'Cadastrar inscrição';
     // A arte diz "piloto confirmado": só depois do pagamento ou da isenção.
-    if (photoSubmit) photoSubmit.hidden = payment.value === 'pending';
+    if (photoSubmit) photoSubmit.hidden = ['link', 'pending', 'reserved'].includes(payment.value);
     refreshTotal();
   }
   lot.addEventListener('change', refreshSizes);

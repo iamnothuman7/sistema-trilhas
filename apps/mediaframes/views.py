@@ -22,6 +22,7 @@ from apps.core.rate_limits import consume_rate_limit
 from .background import PROCESSING_LOCK, remove_background
 from .models import GeneratedMontage
 from .access import authorized_pilot_art
+from .saved_art import save_art
 from .image_validation import (
     InvalidArtwork, MAX_UPLOAD_BYTES, MAX_REQUEST_BYTES, MAX_IMAGE_PIXELS, canonical_png,
 )
@@ -287,3 +288,31 @@ def deliver_download(request, montage_id):
     if download_id:
         response["X-Download-ID"] = download_id
     return response
+
+
+def store_art_response(request, registration):
+    """Resposta única para o piloto e para a gestão guardarem a arte na ficha."""
+    limited = _limit(request, "artwork-files", limit=30, window_seconds=60)
+    if limited is not None:
+        return limited
+    try:
+        if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_REQUEST_BYTES:
+            raise InvalidArtwork("A imagem deve ter até 12 MB.", 413)
+        save_art(registration, request.FILES.get("image"), art_format=request.POST.get("format", ""), user=request.user)
+    except InvalidArtwork as exc:
+        return _error(str(exc), exc.status)
+    except (RequestDataTooBig, TooManyFilesSent):
+        return _error("Envie uma única imagem de até 12 MB.", 413)
+    except (ValueError, MultiPartParserError):
+        return _error("Não foi possível receber essa imagem.")
+    return JsonResponse({"ok": True})
+
+
+@never_cache
+def save_registration_art(request, registration_id):
+    if request.method != "POST":
+        return _error("Método não permitido.", 405)
+    registration = authorized_pilot_art(request.user, registration_id)
+    if not registration:
+        return _error("A arte exige uma inscrição de piloto paga e vinculada à sua conta.", 403)
+    return store_art_response(request, registration)

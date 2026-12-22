@@ -25,7 +25,12 @@ class HtmxNavigationMiddleware:
                 internal = (request.method == "GET"
                             and request.path.startswith('/gestao/') and target.startswith('/gestao/')
                             and not destination.netloc and not destination.scheme)
-                response["HX-Location" if internal else "HX-Redirect"] = target
+                current = urlsplit(request.headers.get("HX-Current-URL", ""))
+                if destination.fragment and not internal and (destination.path, destination.query) == (current.path, current.query):
+                    # Mesmo endereço com "#": o navegador só rolaria a tela, mostrando dados antigos.
+                    response["HX-Refresh"] = "true"
+                else:
+                    response["HX-Location" if internal else "HX-Redirect"] = target
                 response["Cache-Control"] = "no-store"
         patch_vary_headers(response, ["HX-Request"])
         return response

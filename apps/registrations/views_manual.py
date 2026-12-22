@@ -1,8 +1,8 @@
 import hashlib
 import json
 import uuid
-from datetime import timedelta
 from functools import wraps
+from urllib.parse import quote
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import ValidationError, PermissionDenied
@@ -15,13 +15,16 @@ from django.views.decorators.http import require_http_methods, require_POST
 from apps.checkout.models import OrderStatus
 from apps.core.permissions import management_required, can_manage_event
 from apps.core.utils import log_audit
+from apps.payments.models import ChargeState
 from apps.payments.services import expire_stale_orders
 from .forms_manual import ManualRegistrationForm, PaymentReceiptForm, PAYMENT_METHODS
-from .manual import create_manual_registration, confirm_manual_receipt
+from .manual import access_deadline, can_receive_manually, create_manual_registration, confirm_manual_receipt
 from .models import ManualRegistration, Registration
 
 FORM_SALT = "manual-registration-form-v1"
 ACCESS_SALT = "manual-registration-access-v1"
+ACCESS_MAX_AGE = 60 * 24 * 3600  # Teto técnico: quem manda é a validade gravada na inscrição.
+UNPAID = (OrderStatus.RESERVED, OrderStatus.AWAITING_PAYMENT)
 
 
 def private_manual(view):
@@ -29,7 +32,8 @@ def private_manual(view):
     @never_cache
     def wrapper(request, *args, **kwargs):
         response = view(request, *args, **kwargs)
-        response["Referrer-Policy"] = "no-referrer"
+        # "no-referrer" faria o navegador enviar "Origin: null" e o Django recusar o botão (403).
+        response["Referrer-Policy"] = "same-origin"
         return response
     return wrapper
 
@@ -46,7 +50,8 @@ def _after_create(request, event, entry):
         if is_confirmed_pilot(reg):
             return redirect("gestao:registration_art", event_id=event.pk, reg_id=reg.pk)
         messages.info(request, "A foto com a moldura fica disponível nesta ficha para pilotos com a inscrição confirmada.")
-    return redirect("gestao:registration_detail", event_id=event.pk, reg_id=entry.registration_id)
+    detail = reverse("gestao:registration_detail", kwargs={"event_id": event.pk, "reg_id": entry.registration_id})
+    return redirect(detail + ("#link-pagamento" if request.POST.get("payment_state") == "link" else ""))
 
 
 @private_manual
@@ -60,7 +65,7 @@ def manual_registration_create(request, event_id):
     can_receive = can_manage_event(request.user, event, "finance")
     token = signing.dumps({"key": str(uuid.uuid4()), "event": str(event.pk), "actor": str(request.user.pk)}, salt=FORM_SALT)
     form = ManualRegistrationForm(request.POST if request.method == "POST" else None, event=event, can_receive=can_receive,
-        initial={"request_token": token, "city": event.city, "state": event.state, "shirt": "M", "payment_state": "pending"})
+        initial={"request_token": token, "city": event.city, "state": event.state, "shirt": "M", "payment_state": "link"})
     if request.method == "POST":
         try:
             payload = signing.loads(request.POST.get("request_token", ""), salt=FORM_SALT, max_age=7200)
@@ -88,6 +93,8 @@ def manual_registration_create(request, event_id):
                     form.add_error(None, "Outra operação está em andamento. Aguarde alguns segundos e tente novamente com este mesmo formulário.")
                 else:
                     messages.success(request, "Inscrição de patrocinador confirmada. Nada foi cobrado nem lançado no caixa." if entry.sponsor_name
+                        else "Link de pagamento pronto. Envie pelo WhatsApp ou copie o link abaixo." if form.cleaned_data["payment_state"] == "link"
+                        else "Vaga reservada sem prazo. Quando o piloto pagar, abra a ficha e use “Confirmar valor recebido”." if form.cleaned_data["payment_state"] == "reserved"
                         else "Inscrição manual cadastrada. Confira a ficha e entregue o link de acesso ao responsável.")
                     return _after_create(request, event, entry)
     catalog = {}
@@ -96,27 +103,43 @@ def manual_registration_create(request, event_id):
         sizes = [{"code": v.code, "label": v.label, "extra": v.extra_price_cents} for v in variants if v.active] if variants else [{"code": s, "label": s, "extra": 0} for s in ("P", "M", "G", "GG", "XG")]
         if not lot.product.includes_shirt:
             sizes = [{"code": "", "label": "Pacote sem camiseta", "extra": 0}]
-        catalog[str(lot.pk)] = {"price": lot.price_cents, "sizes": sizes}
+        catalog[str(lot.pk)] = {"price": lot.price_cents, "sizes": sizes, "kid": lot.product.kind == "INFANTIL"}
     return render(request, "gestao/registrations/manual_form.html", {"event": event, "form": form, "can_receive": can_receive, "manual_catalog": catalog,
                   "sponsor_names": event.sponsors.order_by("name").values_list("name", flat=True).distinct() if can_receive else []},
                   status=400 if request.method == "POST" else 200)
+
+
+def payment_message(reg, order, link):
+    first_name = (reg.person.full_name.split() or ["piloto"])[0].capitalize()
+    deadline = "" if order.is_open_reservation else f"\nA vaga fica guardada até {timezone.localtime(order.expires_at):%d/%m às %H:%M}."
+    return (f"Olá, {first_name}! Sua vaga no {reg.event.title} está reservada.\n\nValor da inscrição: R$ {order.formatted_base_total}\n"
+            f"Pague com Pix ou cartão neste link:\n{link}\n{deadline}\nDepois de pagar, baixe e guarde o seu comprovante.")
 
 
 def manual_context(request, reg):
     entry = ManualRegistration.objects.select_related("created_by").filter(registration=reg).first()
     if entry is None:
         return {}
+    order = reg.source_order_line.order
+    # Enquanto não há pagamento, o link abre quantas vezes for preciso; depois, é de uso único.
+    payable = order.status in UNPAID and not order.is_expired()
     link = ""
-    if not entry.access_used_at and entry.access_expires_at > timezone.now():
+    if (payable or (order.status not in UNPAID and not entry.access_used_at)) and entry.access_expires_at > timezone.now():
         token = signing.dumps({"entry": entry.pk, "nonce": str(entry.access_nonce)}, salt=ACCESS_SALT)
         link = request.build_absolute_uri(reverse("checkout:manual_access", kwargs={"token": token}))
-    order = reg.source_order_line.order
+    whatsapp, charge_open = "", False
+    if payable:
+        from apps.events.validators import sponsor_whatsapp_url
+        charge_open = order.charge_attempts.filter(state__in=[ChargeState.NEW, ChargeState.SENT, ChargeState.PENDING, ChargeState.UNKNOWN]).exists()
+        contact = sponsor_whatsapp_url(reg.person.phone or order.purchaser_phone)
+        if link and contact:
+            whatsapp = f"{contact}?text={quote(payment_message(reg, order, link))}"
     evidences = list(order.manual_evidences.select_related("verified_by"))
     for evidence in evidences:
         evidence.method_label = dict(PAYMENT_METHODS).get(evidence.method, evidence.method)
-    return {"manual_entry": entry, "manual_access_url": link,
+    return {"manual_entry": entry, "manual_access_url": link, "manual_payable": payable, "manual_whatsapp_url": whatsapp, "manual_charge_open": charge_open,
         "manual_evidences": evidences,
-        "can_confirm_manual": can_manage_event(request.user, reg.event, "finance") and order.status == OrderStatus.RESERVED and not order.is_expired() and not order.charge_attempts.exists()}
+        "can_confirm_manual": can_manage_event(request.user, reg.event, "finance") and can_receive_manually(order)}
 
 
 @private_manual
@@ -145,12 +168,12 @@ def manual_registration_renew_link(request, event_id, reg_id):
     with transaction.atomic():
         entry = get_object_or_404(ManualRegistration.objects.select_for_update(), registration_id=reg_id, registration__event_id=event_id)
         entry.access_nonce = uuid.uuid4()
-        entry.access_expires_at = timezone.now()+timedelta(days=7)
+        entry.access_expires_at = access_deadline(open_ended=entry.registration.source_order_line.order.is_open_reservation)
         entry.access_used_at = None
         entry.save(update_fields=["access_nonce", "access_expires_at", "access_used_at"])
         log_audit(actor=request.user, event_id=event_id, action="MANUAL_ACCESS_LINK_RENEWED", entity_type="Registration", entity_id=reg_id, request=request)
-    messages.success(request, "Novo link de acesso gerado. O link anterior foi invalidado; envie apenas ao responsável.")
-    return redirect("gestao:registration_detail", event_id=event_id, reg_id=reg_id)
+    messages.success(request, "Novo link gerado. O link anterior parou de funcionar; envie o novo ao responsável.")
+    return redirect(reverse("gestao:registration_detail", kwargs={"event_id": event_id, "reg_id": reg_id}) + "#link-pagamento")
 
 
 @private_manual
@@ -158,30 +181,38 @@ def manual_registration_renew_link(request, event_id, reg_id):
 def manual_access(request, token):
     context = {}
     try:
-        payload = signing.loads(token, salt=ACCESS_SALT, max_age=7*24*3600)
+        payload = signing.loads(token, salt=ACCESS_SALT, max_age=ACCESS_MAX_AGE)
         if not isinstance(payload, dict) or not isinstance(payload.get("entry"), int):
             raise signing.BadSignature
     except (signing.BadSignature, ValueError, TypeError):
         return render(request, "registrations/manual_access.html", {"access_error": "Link inválido ou expirado. Solicite um novo link à organização."}, status=410)
     with transaction.atomic():
-        entry = get_object_or_404(ManualRegistration.objects.select_for_update().select_related("registration__event", "registration__source_order_line__order"), pk=payload["entry"])
+        entry = get_object_or_404(ManualRegistration.objects.select_for_update().select_related("registration__event", "registration__person", "registration__source_order_line__order"), pk=payload["entry"])
         order = entry.registration.source_order_line.order
         context["event"] = entry.registration.event
         session_orders = request.session.get("checkout_order_ids", [])
         if str(entry.access_nonce) == payload.get("nonce") and entry.access_used_at and isinstance(session_orders, list) and str(order.pk) in session_orders:
             target = "identity:purchase_access" if order.status == OrderStatus.PAID else "checkout:order_payment"
             return redirect(target, order_id=order.pk)
-        if str(entry.access_nonce) != payload.get("nonce") or entry.access_expires_at <= timezone.now() or entry.access_used_at:
-            context["access_error"] = "Este link expirou ou já foi utilizado. Acesse sua conta ou solicite um novo link à organização."
+        payable = order.status in UNPAID and not order.is_expired()
+        if str(entry.access_nonce) != payload.get("nonce") or entry.access_expires_at <= timezone.now():
+            context["access_error"] = "Este link não vale mais. Peça um novo link à organização."
+        elif order.status in {OrderStatus.CANCELED, OrderStatus.EXPIRED} or order.is_expired():
+            context["access_error"] = "Esta reserva não está mais ativa. Fale com a organização para fazer uma nova."
+        elif not payable and entry.access_used_at:
+            context["access_error"] = "Esta inscrição já saiu da fase de pagamento. Para ver o comprovante, entre com o CPF e o código do pedido."
+            context["order_code_login"] = True
+        if context.get("access_error"):
             return render(request, "registrations/manual_access.html", context, status=410)
         if request.method == "POST":
             ids = request.session.get("checkout_order_ids", [])
             request.session["checkout_order_ids"] = (ids[-49:] if isinstance(ids, list) else [])+[str(order.pk)]
-            # Persist access before consuming the single-use link.
+            # Persist access before consuming the link (single use once the order is paid).
             request.session.save()
             entry.access_used_at = timezone.now()
             entry.save(update_fields=["access_used_at"])
             log_audit(event_id=entry.registration.event_id, action="MANUAL_ACCESS_LINK_USED", entity_type="Registration", entity_id=entry.registration_id, request=request)
             target = "identity:purchase_access" if order.status == OrderStatus.PAID else "checkout:order_payment"
             return redirect(target, order_id=order.pk)
+        context.update(order=order, pilot=entry.registration.person.full_name, payable=payable)
     return render(request, "registrations/manual_access.html", context)

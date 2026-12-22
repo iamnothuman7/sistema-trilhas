@@ -31,7 +31,7 @@ class ManualRegistrationTests(TestCase):
             'name': 'Piloto Manual Teste', 'cpf': '529.982.247-25', 'email': 'manual@example.test',
             'phone': '(88) 99999-9999', 'city': 'Tianguá', 'state': 'CE', 'team': 'Equipe Teste',
             'lot': str(self.lot.pk), 'shirt': 'M', 'notes': 'Atendimento presencial autorizado.',
-            'payment_state': 'received' if paid else 'pending', 'method': 'CASH' if paid else '',
+            'vehicle': 'MOTO', 'payment_state': 'received' if paid else 'pending', 'method': 'CASH' if paid else '',
             'amount': '180,00' if paid else '', 'payment_notes': 'Recebido no balcão pela equipe.' if paid else '',
             'received_confirmed': 'on' if paid else ''}
 
@@ -53,7 +53,7 @@ class ManualRegistrationTests(TestCase):
     def link(self, entry):
         response = self.client.get(self.detail(entry))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response['Referrer-Policy'], 'no-referrer')
+        self.assertEqual(response['Referrer-Policy'], 'same-origin')
         return urlsplit(response.context['manual_access_url']).path
 
     def test_paid_creates_real_manual_ledger_capacity_account_but_never_terms_or_qr(self):

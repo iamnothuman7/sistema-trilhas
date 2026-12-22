@@ -11,11 +11,11 @@ from apps.catalog.models import Product, Coupon, CapacityResource, CapacityHold,
 from apps.catalog.offers import registration_catalog, available_registration_lots
 from apps.identity.models import Person
 from apps.registrations.models import Registration, CommercialState, OperationalState
-from .models import Order, OrderLine, OrderStatus, OrderCoupon, ReceivableDue, DueType
+from .models import OPEN_RESERVATION_UNTIL, Order, OrderLine, OrderStatus, OrderCoupon, ReceivableDue, DueType
 
 
 @transaction.atomic
-def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_code="", manual=False, check_budget=None, selected_addons=None, extra_raffle_tickets=0):
+def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_code="", manual=False, check_budget=None, selected_addons=None, extra_raffle_tickets=0, open_ended=False):
     coupon_code = str(coupon_code or '').strip().upper()
     num_participants = len(participants)
     participant_cpfs = {participant["cpf"] for participant in participants}
@@ -63,7 +63,7 @@ def reserve_order(*, event, participants, buyer, purchaser_user=None, coupon_cod
 
     # 2. Criar o pedido
     ref_code = f"TM-{event.edition_number:02d}-{secrets.token_hex(3).upper()}"
-    hold_expires = timezone.now() + timedelta(minutes=35)
+    hold_expires = OPEN_RESERVATION_UNTIL if manual and open_ended else timezone.now() + timedelta(minutes=35)
 
     order = Order.objects.create(
         event=event,

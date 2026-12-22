@@ -13,6 +13,7 @@
     const input = element('photo-input');
     const uploadButton = element('upload-button');
     const downloadButton = element('download-button');
+    const saveButton = element('save-button');
     const changeButton = element('change-photo-button');
     const resetButton = element('reset-button');
     const zoomInput = element('zoom-input');
@@ -152,6 +153,7 @@
       if (downloadButton) {
         downloadButton.disabled = !hasPhoto || isBusy || !artworkIsReady();
       }
+      if (saveButton) saveButton.disabled = !hasPhoto || isBusy || !artworkIsReady();
       if (downloadLabel) {
         downloadLabel.textContent = state.exporting
           ? 'Gerando PNG Alta Definição…'
@@ -669,6 +671,44 @@
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
+    // Guarda uma cópia já com a moldura na ficha da inscrição. Sem inscrição, nada é enviado.
+    const saveUrl = () => registrationSelect?.selectedOptions[0]?.dataset.saveUrl || studio?.dataset.saveUrl || '';
+
+    async function saveToRegistration() {
+      const url = saveUrl();
+      const token = document.querySelector('.story-studio [name="csrfmiddlewaretoken"]')?.value;
+      if (!url || !token) return null;
+      const format = activeFormat;
+      try {
+        const copy = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (!copy) return false;
+        const body = new FormData();
+        body.append('format', format);
+        body.append('image', copy, `${format}.jpg`);
+        const response = await fetch(url, { method: 'POST', body, headers: { 'X-CSRFToken': token, Accept: 'application/json' } });
+        return response.ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    saveButton?.addEventListener('click', async () => {
+      if (!state.photo || state.busy || state.exporting || !artworkIsReady()) return;
+      state.exporting = true;
+      syncControls();
+      announce('Salvando na ficha do piloto…');
+      try {
+        if (document.fonts?.ready) await document.fonts.ready;
+        render();
+        const saved = await saveToRegistration();
+        const label = activeFormat === 'feed' ? 'Feed' : 'Story';
+        announce(saved ? `${label} salvo na ficha do piloto!` : 'Não foi possível salvar na ficha. Confira a internet e tente de novo.', !saved);
+      } finally {
+        state.exporting = false;
+        syncControls();
+      }
+    });
+
     downloadButton?.addEventListener('click', async () => {
       if (!state.photo || state.busy || state.exporting || !artworkIsReady()) return;
       state.exporting = true;
@@ -677,6 +717,7 @@
       try {
         if (document.fonts?.ready) await document.fonts.ready;
         render();
+        const saving = saveToRegistration();
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob((result) => result ? resolve(result) : reject(new Error('empty-export')), 'image/png');
         });
@@ -699,7 +740,12 @@
         } else {
           downloadBlob(blob, filename);
         }
-        announce(`${activeFormat === 'feed' ? 'Feed' : 'Story'} baixado! ${feedDisabled() ? '' : 'Você também pode alternar o formato e baixar o outro.'}`);
+        const label = activeFormat === 'feed' ? 'Feed' : 'Story';
+        const next = feedDisabled() ? '' : 'Você também pode alternar o formato e baixar o outro.';
+        announce(`${label} baixado! ${next}`);
+        const saved = await saving;
+        if (saved) announce(`${label} baixado e guardado na ${internalEditor ? 'ficha do piloto' : 'sua inscrição'}! ${next}`);
+        else if (saved === false && internalEditor) announce(`${label} baixado, mas não foi salvo na ficha. Toque em “Salvar na ficha”.`, true);
       } catch (error) {
         announce(error.message || 'Não foi possível baixar agora. Tente novamente.', true);
       } finally {

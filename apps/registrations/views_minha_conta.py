@@ -1,7 +1,9 @@
 import hashlib
 import ipaddress
 import json
+import re
 import secrets
+import unicodedata
 import uuid
 from datetime import timedelta
 from functools import wraps
@@ -34,6 +36,13 @@ def private_page(view):
         )
         return response
     return wrapped
+
+
+def download_name(kind, reg):
+    """Ex.: comprovante-Joao-da-Silva-inscricao-27. Sem acentos nem símbolos, para abrir em qualquer celular."""
+    name = unicodedata.normalize("NFKD", reg.person.full_name or "").encode("ascii", "ignore").decode()
+    name = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-")[:80].strip("-")
+    return "-".join(part for part in (kind, name, "inscricao", str(reg.registration_number or str(reg.pk)[:8])) if part)
 
 
 def visible_registrations(user):
@@ -215,7 +224,7 @@ def credential_image(request,registration_id):
     reg=_registration_for_view(request,registration_id)
     content=build_credential_image(reg)
     response=HttpResponse(content,content_type='image/png')
-    response['Content-Disposition']=f'attachment; filename="cartao-inscricao-{reg.registration_number}.png"'
+    response['Content-Disposition']=f'attachment; filename="{download_name("cartao", reg)}.png"'
     response['X-Content-Type-Options']='nosniff'
     return response
 
@@ -244,8 +253,7 @@ def registration_pdf(request, registration_id):
     from .pdf import build_registration_pdf
     content = build_registration_pdf(reg)
     response = HttpResponse(content, content_type="application/pdf")
-    number = reg.registration_number or str(reg.pk)[:8]
-    response["Content-Disposition"] = f'attachment; filename="comprovante-inscricao-{number}.pdf"'
+    response["Content-Disposition"] = f'attachment; filename="{download_name("comprovante", reg)}.pdf"'
     response["X-Content-Type-Options"] = "nosniff"
     return response
 

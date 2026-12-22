@@ -1,5 +1,9 @@
 import uuid
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+
+from apps.core.private_storage import private_document_storage
 
 class FrameFormat(models.TextChoices):
     FEED_1080x1350 = "FEED_1080x1350", "Instagram Feed / Post (1080 x 1350 px)"
@@ -74,3 +78,28 @@ class GeneratedMontage(models.Model):
     def __str__(self):
         label = self.pilot_name or str(self.id)[:8]
         return f"Story {self.version} - {label} ({self.created_at:%d/%m/%Y %H:%M})"
+
+
+class RegistrationArt(models.Model):
+    """
+    Foto do piloto já com a moldura, guardada na ficha da inscrição.
+    Fica fora da pasta pública: só abre para quem acessa as inscrições na gestão.
+    """
+    registration = models.OneToOneField("registrations.Registration", on_delete=models.CASCADE, related_name="saved_art")
+    story_image = models.FileField("Story com a moldura", storage=private_document_storage, upload_to="registrations/art/", blank=True)
+    feed_image = models.FileField("Feed com a moldura", storage=private_document_storage, upload_to="registrations/art/", blank=True)
+    saved_by = models.ForeignKey("identity.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Arte salva na ficha"
+        verbose_name_plural = "Artes salvas nas fichas"
+
+    def __str__(self):
+        return f"Arte da inscrição {self.registration_id}"
+
+
+@receiver(post_delete, sender=RegistrationArt)
+def _remove_art_files(sender, instance, **kwargs):
+    names = [field.name for field in (instance.story_image, instance.feed_image) if field]
+    transaction.on_commit(lambda: [private_document_storage.delete(name) for name in names])

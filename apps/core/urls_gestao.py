@@ -120,6 +120,8 @@ urlpatterns = [
     path("eventos/<uuid:event_id>/molduras/", views_gestao.frame_management, name="frames"),
     path("eventos/<uuid:event_id>/molduras/oficiais/", frame_views.official_frame_preview, name="official_frame_preview"),
     path("eventos/<uuid:event_id>/inscricoes/<uuid:reg_id>/foto/", frame_views.registration_art, name="registration_art"),
+    path("eventos/<uuid:event_id>/inscricoes/<uuid:reg_id>/foto/salvar/", frame_views.registration_art_save, name="registration_art_save"),
+    path("eventos/<uuid:event_id>/inscricoes/<uuid:reg_id>/foto/<slug:art_format>.jpg", frame_views.registration_art_file, name="registration_art_file"),
     path("eventos/<uuid:event_id>/molduras/equipes/", frame_views.team_frame_editor, name="team_frame_editor"),
 
     # Patrocinadores

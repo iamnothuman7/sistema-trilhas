@@ -340,6 +340,7 @@ def registration_detail(request, event_id, reg_id):
 
     from apps.registrations.views_manual import manual_context
     from apps.mediaframes.access import is_confirmed_pilot
+    from apps.mediaframes.models import RegistrationArt
     response = render(request, "gestao/registrations/registration_detail.html", {
         "event": event,
         "reg": reg,
@@ -348,11 +349,12 @@ def registration_detail(request, event_id, reg_id):
         "consumptions": consumptions,
         "credential_available": credential_is_available(reg),
         "can_create_art": is_confirmed_pilot(reg),
+        "saved_art": RegistrationArt.objects.filter(registration=reg).select_related("saved_by").first(),
         "recorded_refunds": reg.source_order_line.order.refunds.all(),
         "addon_orders": Order.objects.filter(event=event,lines__addon__isnull=False,lines__linked_registration_id=reg.pk).distinct().prefetch_related('lines','refunds').order_by('-created_at','-pk'),
         **manual_context(request, reg),
     })
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 

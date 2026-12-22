@@ -534,3 +534,20 @@ input[type="checkbox"]:checked {
 .sponsor-compact-notes{display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;padding:8px 12px;border-radius:10px;background:rgba(234,88,12,.07);border:1px dashed rgba(234,88,12,.3);font-size:.84rem;line-height:1.5;color:var(--text-secondary,#c9bfb4)}
 .sponsor-compact-notes svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:#f97316}
 .sponsor-compact-notes strong{color:var(--text,inherit)}
+
+/* Lista de inscrições: ações sempre em uma linha, todas com a mesma altura. */
+.reg-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:6px}
+.management-main .reg-actions .reg-actions-open{flex:0 0 auto;min-height:34px;height:34px;padding:0 12px;border-radius:9px;font-size:13px;line-height:1;white-space:nowrap}
+.reg-table td:first-child,.reg-table td .badge{white-space:nowrap}
+@media(max-width:767px){
+  .management-main .mg-record-table td.mg-record-actions>.reg-actions{width:100%;flex:1 1 100%;gap:8px}
+  .management-main .mg-record-table .reg-actions .reg-actions-open{flex:1 1 auto;height:44px;min-height:44px}
+  .management-main .reg-actions .btn.record-action{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;max-width:44px !important;max-height:44px !important;flex:0 0 44px}
+}
+
+/* Foto com a moldura guardada na ficha. */
+.saved-art{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-top:16px}
+.saved-art figure{margin:0;width:min(180px,46%)}
+.saved-art img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--border)}
+.saved-art figcaption{margin-top:8px}
+.saved-art figcaption .btn{width:100%}

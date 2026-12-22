@@ -219,6 +219,8 @@ Para quem paga em dinheiro ou transferência direto à organização (`apps/regi
 2. *Registrar recebimento* (`gestao:manual_registration_payment`) — exige permissão financeira, valor igual ao total e nenhuma cobrança do Mercado Pago iniciada. Lança `RECEITA_MANUAL` e ativa a inscrição.
 3. Link de acesso para o participante: `/checkout/acesso-inscricao/<token>/`, válido por 7 dias e de **uso único**; pode ser renovado (`gestao:manual_registration_renew_link`).
 
+**Reservado, sem prazo** (`payment_state="reserved"`): o pedido usa `OPEN_RESERVATION_UNTIL` (ano 2100) como validade, então vaga, camiseta e valor a receber seguem as regras das demais reservas, sem vencer. `Order.is_open_reservation` identifica o caso nas telas. Quem cadastra inscrições pode reservar; confirmar o recebimento exige permissão financeira (`can_receive_manually`).
+
 **Patrocinador sem cobrança** (`confirm_sponsor_registration`): escolha *Inscrição de patrocinador (não cobra)* e informe o nome. Exige permissão financeira. O valor cheio vira desconto, o total fica R$ 0,00, a vaga é confirmada e nenhum `FinancialEntry` ou recebimento é criado. O nome fica em `ManualRegistration.sponsor_name`. Para desfazer, use *Cancelar inscrição de patrocinador*.
 
 **Sem e-mail**: a conta recebe um endereço interno `@sem-email.invalid` (não recebe mensagens) e o piloto entra com CPF + código do pedido. Se a reserva for paga pelo Mercado Pago, `Order.payer_email` envia um endereço técnico do pedido, porque o provedor exige um. No formulário público o e-mail do comprador continua obrigatório.

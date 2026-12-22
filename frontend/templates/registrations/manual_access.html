@@ -1,10 +1,12 @@
 {% extends "identity/auth_base.html" %}
 {% block title %}Acessar inscrição | Equipe Morcego{% endblock %}
 {% block auth_heading %}Sua inscrição na Equipe Morcego{% endblock %}
-{% block auth_description %}{% if event %}{{ event.title }}. {% endif %}Este acesso foi preparado pela organização para o responsável pela inscrição.{% endblock %}
+{% block auth_description %}{% if event %}{{ event.title }}. {% endif %}{% if payable %}Sua vaga está reservada. Falta só o pagamento.{% else %}Este acesso foi preparado pela organização para o responsável pela inscrição.{% endif %}{% endblock %}
 {% block auth_form %}
-{% if access_error %}<div class="auth-message auth-message-error" role="alert">{{ access_error }}</div><a class="auth-return" href="{% url 'identity:login' %}">Entrar na minha conta</a>
+{% if access_error %}<div class="auth-message auth-message-error" role="alert">{{ access_error }}</div><a class="auth-return" href="{% if order_code_login %}{% url 'identity:order_code_access' %}{% else %}{% url 'core:contact' %}{% endif %}">{% if order_code_login %}Entrar com CPF e código do pedido{% else %}Falar com a organização{% endif %}</a>
+{% elif payable %}
+<form method="post" class="auth-form">{% csrf_token %}<p class="auth-description">Inscrição de <strong>{{ pilot }}</strong></p><p class="auth-description">Valor: <strong>R$ {{ order.formatted_base_total }}</strong></p><p class="auth-description">Na próxima tela, escolha Pix ou cartão.</p><button class="auth-submit" type="submit">Ir para o pagamento<i data-lucide="arrow-right" aria-hidden="true"></i></button></form>
 {% else %}
-<form method="post" class="auth-form">{% csrf_token %}<p class="auth-description">Abra este link somente no dispositivo do responsável. Ele pode ser usado uma vez. O pagamento e a situação da inscrição serão conferidos na próxima etapa.</p><button class="auth-submit" type="submit">Acessar minha inscrição<i data-lucide="arrow-right" aria-hidden="true"></i></button></form>
+<form method="post" class="auth-form">{% csrf_token %}<p class="auth-description">Abra este link somente no dispositivo do responsável. Ele pode ser usado uma vez. A situação da inscrição aparece na próxima etapa.</p><button class="auth-submit" type="submit">Acessar minha inscrição<i data-lucide="arrow-right" aria-hidden="true"></i></button></form>
 {% endif %}
 {% endblock %}

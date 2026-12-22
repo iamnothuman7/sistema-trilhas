@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Inscrição manual | {{ event.title }}{% endblock %}
 {% block gestao_header %}Nova inscrição manual{% endblock %}
-{% block extra_js %}<script src="{% static 'js/manual-registration.js' %}?v=20261221" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/manual-registration.js' %}?v=20261223" defer></script>{% endblock %}
 {% block content %}
 <div class="mg-form-sheet">
 <div class="page-heading"><div><h1>Inscrição manual</h1><p>Cadastre um piloto de {{ event.title }} com o mesmo controle de vagas e CPF do site.</p></div><a class="btn btn-secondary" href="{% url 'gestao:registration_list' event.id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar às inscrições</a></div>
@@ -12,14 +12,17 @@
 <section class="card mg-stack" aria-labelledby="pilot-title"><div class="card-header"><div><h2 id="pilot-title">1. Dados do piloto</h2><p>Confira CPF e contato antes de salvar. Um CPF pode ter apenas uma inscrição ativa ou reservada por evento.</p></div></div>
 <div class="form-grid">{% include "gestao/events/_field.html" with field=form.name %}{% include "gestao/events/_field.html" with field=form.cpf %}{% include "gestao/events/_field.html" with field=form.email %}{% include "gestao/events/_field.html" with field=form.phone %}{% include "gestao/events/_field.html" with field=form.city %}{% include "gestao/events/_field.html" with field=form.state %}</div>
 {% include "gestao/events/_field.html" with field=form.team %}
+{% include "checkout/_cities_datalist.html" %}
 </section>
 <section class="card mg-stack" aria-labelledby="package-title"><div class="card-header"><div><h2 id="package-title">2. Pacote e identificação</h2><p>O preço vem do lote e da camiseta escolhidos. Vagas e tamanhos são conferidos novamente ao salvar.</p></div></div>
-<div class="form-grid">{% include "gestao/events/_field.html" with field=form.lot %}{% include "gestao/events/_field.html" with field=form.shirt %}</div>
+<div class="form-grid">{% include "gestao/events/_field.html" with field=form.lot %}{% include "gestao/events/_field.html" with field=form.shirt %}{% include "gestao/events/_field.html" with field=form.vehicle %}</div>
 <p class="form-help" data-manual-total aria-live="polite">Selecione o pacote para conferir o total.</p>
 {% include "gestao/events/_field.html" with field=form.notes %}
 </section>
-<section class="card mg-stack" aria-labelledby="payment-title"><div class="card-header"><div><h2 id="payment-title">3. Pagamento</h2><p>A reserva sem pagamento dura 35 minutos. Envie o link ao responsável para ele concluir a compra dentro desse prazo.</p></div></div>
+<section class="card mg-stack" aria-labelledby="payment-title"><div class="card-header"><div><h2 id="payment-title">3. Pagamento</h2><p>Envie o link para o piloto pagar sozinho com Pix ou cartão, ou registre como ele vai pagar. “Aguardar pagamento” guarda a vaga por 35 minutos. “Reservado” guarda a vaga sem prazo, para quem vai pagar depois.</p></div></div>
 {% include "gestao/events/_field.html" with field=form.payment_state %}
+<p class="alert" role="note" data-link-note hidden>Ao salvar, o link fica pronto para enviar pelo WhatsApp. O piloto paga com Pix ou cartão e a inscrição é confirmada sozinha. A vaga fica guardada até ele pagar ou você remover a reserva.</p>
+<p class="alert" role="note" data-reserved-note hidden>A vaga e a camiseta ficam guardadas até o piloto pagar. O valor aparece como “a receber” e só entra no caixa quando você confirmar o recebimento na ficha. Para liberar a vaga, remova a reserva.</p>
 {% if can_receive %}
 <div class="mg-stack" data-sponsor-fields>
 {% include "gestao/events/_field.html" with field=form.sponsor_name %}
@@ -34,8 +37,8 @@
 </div>
 {% else %}<p class="form-help">Sua conta pode cadastrar reservas. A confirmação de valores recebidos e a inscrição de patrocinador são feitas por quem tem permissão financeira.</p>{% endif %}
 </section>
-<section class="card"><h2>Depois de salvar</h2><p><strong>Foto com a moldura:</strong> use “Cadastrar e criar foto” para abrir a moldura oficial com os dados do piloto já preenchidos. Ela é liberada com a inscrição confirmada e também fica na ficha.</p><p>Entregue o link de acesso ao responsável. Após o pagamento, a conta do piloto é preparada automaticamente. Sem e-mail, ele entra com o CPF e o código do pedido. O comprovante PDF fica disponível na ficha.</p></section>
-<div class="mg-form-actions"><a class="btn btn-secondary" href="{% url 'gestao:registration_list' event.id %}">Cancelar</a><button type="submit" class="btn btn-primary"><i data-lucide="user-plus" aria-hidden="true"></i>Cadastrar inscrição</button><button type="submit" name="next_step" value="photo" class="btn btn-success" data-photo-submit><i data-lucide="camera" aria-hidden="true"></i>Cadastrar e criar foto</button></div>
+<section class="card"><h2>Depois de salvar</h2><p><strong>Foto com a moldura:</strong> use “Cadastrar e criar foto” para abrir a moldura oficial com os dados do piloto já preenchidos. Ela é liberada com a inscrição confirmada e também fica na ficha.</p><p>O link de pagamento fica na ficha e abre quantas vezes for preciso até o piloto pagar. Após o pagamento, a conta do piloto é preparada automaticamente. Sem e-mail, ele entra com o CPF e o código do pedido. O comprovante PDF fica disponível na ficha.</p></section>
+<div class="mg-form-actions"><a class="btn btn-secondary" href="{% url 'gestao:registration_list' event.id %}">Cancelar</a><button type="submit" class="btn btn-primary"><i data-lucide="user-plus" aria-hidden="true"></i><span data-submit-label>Cadastrar inscrição</span></button><button type="submit" name="next_step" value="photo" class="btn btn-success" data-photo-submit><i data-lucide="camera" aria-hidden="true"></i>Cadastrar e criar foto</button></div>
 </form>
 {{ manual_catalog|json_script:"manual-catalog" }}
 </div>

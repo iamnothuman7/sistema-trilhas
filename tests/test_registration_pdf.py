@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.registrations.views_minha_conta import download_name
 from apps.checkout.models import Order, OrderLine, OrderStatus
 from apps.core.models import Organization
 from apps.events.models import DocumentKind, Event, EventStatus, LegalDocumentVersion
@@ -52,10 +53,18 @@ class RegistrationPdfTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/pdf")
         self.assertTrue(response.content.startswith(b"%PDF-"))
-        self.assertIn('attachment; filename="comprovante-inscricao-27.pdf"', response["Content-Disposition"])
+        self.assertEqual(response["Content-Disposition"], f'attachment; filename="{download_name("comprovante", self.current())}.pdf"')
         self.assertEqual(response["Cache-Control"], "private, no-store")
         self.assertEqual(response["Referrer-Policy"], "no-referrer")
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+
+    def test_download_name_has_the_pilot_name_and_is_safe(self):
+        reg = self.current()
+        for name, expected in (("João D'Ávila  Conceição", "comprovante-Joao-D-Avila-Conceicao-inscricao-27"),
+                               ('../a"b\r\nX: 1', "comprovante-a-b-X-1-inscricao-27"),
+                               ("李", "comprovante-inscricao-27")):
+            reg.person.full_name = name
+            self.assertEqual(download_name("comprovante", reg), expected)
 
     def test_holder_buyer_and_original_guest_session_can_download_but_email_match_cannot(self):
         for user in (self.holder, self.buyer):

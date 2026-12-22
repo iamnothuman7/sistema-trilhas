@@ -10,10 +10,27 @@ from apps.core.utils import log_audit
 from apps.events.models import Event
 from apps.finance.models import FinancialEntry, FinancialEntryKind
 from apps.identity.onboarding import provision_buyer_account
-from apps.payments.models import ManualPaymentEvidence
+from apps.payments.models import ChargeState, ManualPaymentEvidence
 from apps.payments.services import _commit_capacity, _activate_registrations
 from .forms_manual import PAYMENT_METHODS
 from .models import Registration, CommercialState, ManualRegistration
+
+
+OPEN_STATES = ("reserved", "link")  # Guardam a vaga sem prazo.
+
+
+def access_deadline(*, open_ended):
+    """O link de uma reserva sem prazo acompanha o piloto por mais tempo; a equipe pode renovar na ficha."""
+    return timezone.now() + timedelta(days=30 if open_ended else 7)
+
+
+def can_receive_manually(order):
+    """Reserva comum: só antes de qualquer cobrança. Sem prazo: também depois de cobranças recusadas ou canceladas."""
+    if order.is_expired():
+        return False
+    if order.is_open_reservation:
+        return not order.charge_attempts.exclude(state__in=[ChargeState.FAILED, ChargeState.CANCELED]).exists()
+    return order.status == OrderStatus.RESERVED and not order.charge_attempts.exists()
 
 
 @transaction.atomic
@@ -23,26 +40,28 @@ def confirm_manual_receipt(*, entry, actor, data, request=None):
         raise PermissionDenied
     if data.get("method") not in dict(PAYMENT_METHODS) or not data.get("received_confirmed") or not data.get("payment_notes"):
         raise ValidationError("Confirme a forma e a identificação do recebimento.")
-    if data.get("amount") is None or data["amount"] * 100 != order.total_cents or order.total_cents <= 0:
-        raise ValidationError(f"O recebimento deve corresponder ao valor integral do pedido: R$ {order.formatted_total}.")
+    if data.get("amount") is None or data["amount"] * 100 != order.base_total_cents or order.base_total_cents <= 0:
+        raise ValidationError(f"O recebimento deve corresponder ao valor integral do pedido: R$ {order.formatted_base_total}.")
     if order.status == OrderStatus.PAID and order.manual_evidences.exists():
         return order  # A repeated confirmation never posts revenue twice.
-    if order.charge_attempts.exists():
+    receivable = can_receive_manually(order)
+    if not receivable and order.charge_attempts.exists():
         raise ValidationError("Este pedido já iniciou uma cobrança no Mercado Pago. Acompanhe essa cobrança para evitar recebimento em duplicidade.")
-    if order.status != OrderStatus.RESERVED or order.is_expired():
+    if not receivable:
         raise ValidationError("Esta reserva expirou ou não pode receber confirmação manual. Confira a situação e cadastre uma nova reserva, se necessário.")
     if Registration.objects.filter(source_order_line__order=order).exclude(commercial_state=CommercialState.RESERVED).exists():
         raise ValidationError("A inscrição foi alterada. Confira sua situação antes de confirmar o pagamento.")
     if not _commit_capacity(order, timezone.now()):
         raise ValidationError("Não foi possível confirmar a vaga. Nenhum recebimento foi registrado.")
-    order.status = OrderStatus.PAID
-    order.save(update_fields=["status", "updated_at"])
+    # A taxa de uma cobrança online cancelada não faz parte do recebimento direto.
+    order.total_cents, order.payment_fee_cents, order.status = order.base_total_cents, 0, OrderStatus.PAID
+    order.save(update_fields=["total_cents", "payment_fee_cents", "status", "updated_at"])
     evidence = ManualPaymentEvidence.objects.create(order=order, method=data["method"], amount_cents=order.total_cents,
         verified_by=actor, notes=data["payment_notes"])
     FinancialEntry.objects.create(event=order.event, order=order, kind=FinancialEntryKind.RECEITA_MANUAL,
         amount_cents_signed=order.total_cents, source_reference=f"MANUAL-{evidence.pk}", posted_by=actor,
         description=f"Inscrição manual — {dict(PAYMENT_METHODS)[data['method']]}")
-    ReceivableDue.objects.filter(order=order, due_type="FULL").update(allocated_paid_cents=order.total_cents, status="PAID")
+    ReceivableDue.objects.filter(order=order, due_type="FULL").update(amount_cents=order.total_cents, allocated_paid_cents=order.total_cents, status="PAID")
     _activate_registrations(order)
     provision_buyer_account(order)
     log_audit(actor=actor, event_id=order.event_id, action="MANUAL_PAYMENT_CONFIRMED", entity_type="Order", entity_id=order.pk,
@@ -87,12 +106,12 @@ def create_manual_registration(*, event, actor, data, request_key, request_hash,
     lot = data["lot"]
     participant = {key: data[key] for key in ("name", "cpf", "email", "phone", "city", "state", "team", "shirt")}
     participant.update(product_id=str(lot.product_id), lot_id=str(lot.pk))
-    participant["vehicle"] = data.get("vehicle", "")
+    participant["vehicle"] = data["vehicle"]
     order = reserve_order(event=event, participants=[participant], buyer={"name": data["name"], "email": data["email"],
-        "phone": data["phone"], "document": data["cpf"]}, manual=True)
+        "phone": data["phone"], "document": data["cpf"]}, manual=True, open_ended=data["payment_state"] in OPEN_STATES)
     entry = ManualRegistration.objects.create(registration=Registration.objects.get(source_order_line__order=order),
         created_by=actor, request_key=request_key, request_hash=request_hash, notes=data["notes"], sponsor_name=data.get("sponsor_name", ""),
-        access_expires_at=timezone.now()+timedelta(days=7))
+        access_expires_at=access_deadline(open_ended=data["payment_state"] in OPEN_STATES))
     if data["payment_state"] == "received":
         confirm_manual_receipt(entry=entry, actor=actor, data=data, request=request)
     elif data["payment_state"] == "sponsor":

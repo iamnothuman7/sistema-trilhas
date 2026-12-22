@@ -1,3 +1,4 @@
+from datetime import datetime, timezone as dt_timezone
 import uuid
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -39,6 +40,10 @@ class PriceQuote(models.Model):
 
     def is_valid(self):
         return timezone.now() <= self.expires_at
+
+
+# Validade usada nas reservas sem prazo: mantém pedido, vaga e camiseta com a mesma regra de vencimento das demais.
+OPEN_RESERVATION_UNTIL = datetime(2100, 1, 1, tzinfo=dt_timezone.utc)
 
 
 class Order(models.Model):
@@ -136,6 +141,11 @@ class Order(models.Model):
     @property
     def formatted_discount(self):
         return cents_to_reais(self.discount_cents)
+
+    @property
+    def is_open_reservation(self):
+        """Reserva manual sem prazo: a vaga fica guardada até o pagamento ou a remoção pela equipe."""
+        return self.status in (OrderStatus.RESERVED, OrderStatus.AWAITING_PAYMENT) and self.expires_at >= OPEN_RESERVATION_UNTIL
 
     def is_expired(self):
         return self.status in (OrderStatus.RESERVED, OrderStatus.AWAITING_PAYMENT) and timezone.now() > self.expires_at

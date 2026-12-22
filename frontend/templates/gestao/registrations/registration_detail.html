@@ -1,6 +1,6 @@
 {% extends "gestao/base_gestao.html" %}
 {% load static %}
-{% block extra_js %}<script src="{% static 'js/manual-registration.js' %}?v=20261221" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/manual-registration.js' %}?v=20261223" defer></script>{% endblock %}
 
 {% block title %}Ficha de Inscrição #{{ reg.registration_number }} | Painel Gestão{% endblock %}
 {% block gestao_header %}Ficha do Participante: #{{ reg.registration_number|default:'---' }} - {{ reg.person.full_name }}{% endblock %}
@@ -33,18 +33,40 @@
 </div>
 
 {% if management_permissions.finance and reg.source_order_line.order.applied_coupon_code %}<section class="card mg-section-gap"><h2>Cupom usado na compra</h2><p><strong>{{ reg.source_order_line.order.applied_coupon_code }}</strong> · Desconto no pedido: R$ {{ reg.source_order_line.order.formatted_discount }}. O código histórico é preservado mesmo se o cupom for renomeado no catálogo.</p></section>{% endif %}
-{% if can_create_art %}<section class="card mg-section-gap mg-row" aria-labelledby="art-heading"><div><h2 id="art-heading">Foto do piloto com a moldura</h2><p>Tire ou escolha uma foto. O nome, a cidade e a equipe já entram na moldura oficial.</p></div><a class="btn btn-primary" href="{% url 'gestao:registration_art' event.id reg.id %}"><i data-lucide="camera" aria-hidden="true"></i>Criar foto com a moldura</a></section>{% endif %}
+{% if can_create_art or saved_art %}<section class="card mg-section-gap" aria-labelledby="art-heading">
+<div class="mg-row"><div><h2 id="art-heading">Foto do piloto com a moldura</h2><p>{% if saved_art %}Salva em {{ saved_art.updated_at|date:"d/m/Y H:i" }}{% if saved_art.saved_by %} por {{ saved_art.saved_by.full_name|default:"participante" }}{% endif %}. Toque na foto para ver grande.{% else %}Tire ou escolha uma foto. O nome, a cidade e a equipe já entram na moldura oficial. Quando o piloto baixar a arte pelo site, ela também aparece aqui.{% endif %}</p></div>
+{% if can_create_art %}<a class="btn {% if saved_art %}btn-secondary{% else %}btn-primary{% endif %}" href="{% url 'gestao:registration_art' event.id reg.id %}"><i data-lucide="camera" aria-hidden="true"></i>{% if saved_art %}Trocar foto{% else %}Criar foto com a moldura{% endif %}</a>{% endif %}</div>
+{% if saved_art %}<div class="saved-art">
+{% if saved_art.story_image %}{% url 'gestao:registration_art_file' event.id reg.id 'story' as story_url %}<figure><a href="{{ story_url }}" target="_blank" rel="noopener" hx-boost="false"><img src="{{ story_url }}?v={{ saved_art.updated_at|date:'U' }}" alt="Story de {{ reg.person.full_name }} com a moldura" loading="lazy" width="1080" height="1920"></a><figcaption><a class="btn btn-sm btn-secondary" href="{{ story_url }}?baixar=1" hx-boost="false"><i data-lucide="download" aria-hidden="true"></i>Baixar Story</a></figcaption></figure>{% endif %}
+{% if saved_art.feed_image %}{% url 'gestao:registration_art_file' event.id reg.id 'feed' as feed_url %}<figure><a href="{{ feed_url }}" target="_blank" rel="noopener" hx-boost="false"><img src="{{ feed_url }}?v={{ saved_art.updated_at|date:'U' }}" alt="Feed de {{ reg.person.full_name }} com a moldura" loading="lazy" width="1080" height="1440"></a><figcaption><a class="btn btn-sm btn-secondary" href="{{ feed_url }}?baixar=1" hx-boost="false"><i data-lucide="download" aria-hidden="true"></i>Baixar Feed</a></figcaption></figure>{% endif %}
+</div>{% endif %}
+</section>{% endif %}
+{% if manual_payable %}
+<section class="card mg-stack mg-section-gap" id="link-pagamento" aria-labelledby="link-heading">
+<div class="card-header"><div><h2 id="link-heading">Link de pagamento</h2><p>O piloto abre, paga <strong>R$ {{ reg.source_order_line.order.formatted_base_total }}</strong> com Pix ou cartão e a inscrição é confirmada sozinha.</p></div></div>
+{% if manual_charge_open %}<p class="alert" role="status">O piloto já iniciou o pagamento. Aguarde a confirmação antes de receber por outro meio.</p>{% endif %}
+{% if manual_access_url %}
+<div class="form-group"><label class="form-label" for="manualAccessUrl">Link para enviar ao piloto</label><input class="form-control" type="text" id="manualAccessUrl" value="{{ manual_access_url }}" readonly><small class="form-help">Pode ser aberto quantas vezes for preciso até o pagamento. Válido até {{ manual_entry.access_expires_at|date:"d/m/Y" }}.{% if reg.source_order_line.order.is_open_reservation %} A vaga não tem prazo para vencer.{% else %} A vaga fica guardada até {{ reg.source_order_line.order.expires_at|date:"d/m/Y H:i" }}; depois disso o link deixa de funcionar.{% endif %}</small></div>
+<div class="page-actions">{% if manual_whatsapp_url %}<a class="btn btn-success" href="{{ manual_whatsapp_url }}" target="_blank" rel="noopener noreferrer" hx-boost="false"><i data-lucide="message-circle" aria-hidden="true"></i>Enviar pelo WhatsApp</a>{% endif %}<button class="btn btn-secondary" type="button" data-copy-manual-link="manualAccessUrl"><i data-lucide="copy" aria-hidden="true"></i>Copiar link</button></div>
+<p class="form-help" id="manual-copy-status" role="status"></p>
+{% else %}<p>Este link venceu. Gere um novo para enviar ao piloto.</p>{% endif %}
+<form method="post" action="{% url 'gestao:manual_registration_renew_link' event.id reg.id %}">{% csrf_token %}<button class="btn btn-secondary" type="submit"><i data-lucide="refresh-cw" aria-hidden="true"></i>{% if manual_access_url %}Gerar outro link e cancelar este{% else %}Gerar novo link{% endif %}</button></form>
+</section>
+{% endif %}
 {% if manual_entry %}
 <section class="card mg-stack mg-section-gap" aria-labelledby="manual-heading">
 <div class="card-header"><div><h2 id="manual-heading">Cadastro manual</h2><p>Registrado por {{ manual_entry.created_by.full_name }} em {{ manual_entry.created_at|date:"d/m/Y H:i" }}.</p></div></div>
 {% if manual_entry.sponsor_name %}<p><span class="badge badge-info">Inscrição de patrocinador</span> <strong>{{ manual_entry.sponsor_name }}</strong> · Nada foi cobrado nem lançado no caixa.</p>{% endif %}
+{% if reg.source_order_line.order.is_open_reservation %}<p><span class="badge badge-warning">Reservado, sem prazo</span> A vaga está guardada. Falta receber <strong>R$ {{ reg.source_order_line.order.formatted_base_total }}</strong>.</p>{% endif %}
 <p>{{ manual_entry.notes }}</p>
 {% if not reg.source_order_line.order.purchaser_email and reg.source_order_line.order.status == 'PAID' %}<p>Cadastro sem e-mail. O piloto entra no site com o CPF e o código <strong>{{ reg.source_order_line.order.merchant_reference }}</strong>.</p>{% endif %}
 {% for evidence in manual_evidences %}<p><strong>Pagamento manual confirmado:</strong> {{ evidence.method_label }} · conferido por {{ evidence.verified_by.full_name }} em {{ evidence.verified_at|date:"d/m/Y H:i" }}.</p>{% endfor %}
 {% if can_confirm_manual %}<a class="btn btn-primary" href="{% url 'gestao:manual_registration_payment' event.id reg.id %}"><i data-lucide="banknote" aria-hidden="true"></i>Confirmar valor recebido</a>{% endif %}
-{% if manual_access_url %}<div class="form-group"><label class="form-label" for="manualAccessUrl">Link de acesso do responsável</label><input class="form-control" type="text" id="manualAccessUrl" value="{{ manual_access_url }}" readonly><small class="form-help">Copie e envie somente ao responsável. Uso único, válido até {{ manual_entry.access_expires_at|date:"d/m/Y H:i" }}.{% if reg.source_order_line.order.status == 'RESERVED' %} A reserva sem pagamento expira em {{ reg.source_order_line.order.expires_at|date:"d/m/Y H:i" }}.{% endif %}</small></div><button class="btn btn-secondary" type="button" data-copy-manual-link="manualAccessUrl"><i data-lucide="copy" aria-hidden="true"></i>Copiar link</button><p class="form-help" id="manual-copy-status" role="status"></p>
+{% if not manual_payable and reg.commercial_state == 'ACTIVE' %}
+{% if manual_access_url %}<div class="form-group"><label class="form-label" for="manualAccessUrl">Link de acesso do responsável</label><input class="form-control" type="text" id="manualAccessUrl" value="{{ manual_access_url }}" readonly><small class="form-help">Abre a inscrição já paga. Uso único, válido até {{ manual_entry.access_expires_at|date:"d/m/Y H:i" }}.</small></div><button class="btn btn-secondary" type="button" data-copy-manual-link="manualAccessUrl"><i data-lucide="copy" aria-hidden="true"></i>Copiar link</button><p class="form-help" id="manual-copy-status" role="status"></p>
 {% else %}<p class="form-help">O link anterior já foi utilizado ou expirou. O participante pode acessar sua conta normalmente. Se precisar, gere um novo link.</p>{% endif %}
 <form method="post" action="{% url 'gestao:manual_registration_renew_link' event.id reg.id %}">{% csrf_token %}<button class="btn btn-secondary" type="submit"><i data-lucide="link" aria-hidden="true"></i>Gerar novo link e invalidar o anterior</button></form>
+{% endif %}
 <p class="form-help">O pagamento libera a confirmação comercial. O QR Code depende também da titularidade e do aceite pessoal dos termos.</p>
 </section>
 {% endif %}
@@ -64,7 +86,8 @@
                 <div><span class="text-muted">Cidade/UF:</span> <strong>{{ reg.person.city }}/{{ reg.person.state }}</strong></div>
                 <div><span class="text-muted">Equipe:</span> <strong>{{ reg.team_name|default:reg.person.team_name|default:"Sem equipe" }}</strong></div>
                 <div><span class="text-muted">Camiseta:</span> <strong class="mg-text-brand">Tamanho {{ reg.shirt_size }}</strong></div>
-                <div><span class="text-muted">Modalidade:</span> <strong>{{ reg.category_name }}</strong></div>
+                <div><span class="text-muted">Inscrição:</span> <strong>{{ reg.category_name }}</strong></div>
+                <div><span class="text-muted">Veículo:</span> <strong>{{ reg.get_vehicle_type_display|default:"Não informado" }}</strong></div>
             </div>
         </div>
 

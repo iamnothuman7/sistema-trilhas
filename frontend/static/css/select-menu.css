@@ -1,0 +1,62 @@
+/* Listas de seleção personalizadas: a lista aberta pelo select-menu.js. O campo fechado segue o estilo de cada página. */
+.sm-root {
+  --sm-bg: #241c17; --sm-text: #faf5ee; --sm-muted: #b9aa9d; --sm-line: rgba(236, 206, 181, .18);
+  --sm-hover: rgba(249, 115, 22, .15); --sm-brand: #fb8a3c; --sm-shadow: 0 18px 44px rgba(0, 0, 0, .5);
+  position: static; font-family: 'Poppins', system-ui, sans-serif; line-height: 1.4;
+}
+[data-theme="light"] .sm-root {
+  --sm-bg: #ffffff; --sm-text: #29221c; --sm-muted: #75675b; --sm-line: rgba(94, 65, 41, .18);
+  --sm-hover: #fff0e4; --sm-brand: #b9480a; --sm-shadow: 0 18px 44px rgba(70, 45, 25, .22);
+}
+.sm-root [hidden] { display: none !important; }
+.sm-panel {
+  position: fixed; z-index: 2147483000; box-sizing: border-box; max-width: min(520px, calc(100vw - 16px)); padding: 6px;
+  color: var(--sm-text); background: var(--sm-bg); border: 1px solid var(--sm-line); border-radius: 16px;
+  box-shadow: var(--sm-shadow); animation: sm-drop .15s ease-out;
+}
+.sm-list { overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--sm-brand) transparent; }
+.sm-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; box-sizing: border-box; padding: 9px 12px;
+  border-radius: 11px; font-size: 15px; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.sm-option + .sm-option { margin-top: 2px; }
+.sm-option.is-muted { color: var(--sm-muted); }
+.sm-option.is-active { background: var(--sm-hover); }
+.sm-option[aria-selected="true"] { color: var(--sm-brand); font-weight: 700; }
+.sm-option[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.sm-check { flex: 0 0 auto; width: 20px; height: 20px; }
+.sm-option[aria-selected="true"] .sm-check {
+  background: var(--sm-brand);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.sm-group { padding: 12px 12px 6px; font-size: 12px; font-weight: 700; color: var(--sm-muted); }
+.sm-empty { margin: 0; padding: 16px 12px; font-size: 15px; color: var(--sm-muted); text-align: center; }
+.sm-root input.sm-search {
+  display: block; width: 100%; min-height: 46px; box-sizing: border-box; margin: 0 0 8px; padding: 10px 14px; font: inherit; font-size: 16px;
+  color: var(--sm-text); background: transparent; border: 1.5px solid var(--sm-line); border-radius: 11px; outline: none;
+}
+.sm-root input.sm-search::placeholder { color: var(--sm-muted); opacity: 1; }
+.sm-root input.sm-search:focus { border-color: var(--sm-brand); }
+select.is-menu-open { border-color: #ea580c !important; box-shadow: 0 0 0 3px rgba(234, 88, 12, .28) !important; }
+
+/* No celular a lista sobe do rodapé, com opções grandes. */
+.sm-root.is-sheet { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: flex-end; background: rgba(12, 8, 6, .62); animation: sm-fade .18s ease-out; }
+.is-sheet .sm-panel {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-width: none; max-height: min(78vh, 640px); max-height: min(78dvh, 640px);
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 24px 24px 0 0; animation: sm-rise .24s cubic-bezier(.2, .8, .2, 1);
+}
+.sm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px 10px 12px; }
+.sm-head strong { font-size: 17px; font-weight: 700; }
+.sm-close { flex: 0 0 auto; min-height: 44px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: 600; color: var(--sm-brand); background: none; border: 0; border-radius: 11px; cursor: pointer; }
+.is-sheet .sm-search { flex: 0 0 auto; }
+.is-sheet .sm-list { flex: 1 1 auto; min-height: 0; }
+.is-sheet .sm-option { min-height: 54px; padding: 12px; font-size: 17px; }
+html.sm-locked { overflow: hidden; }
+
+/* No toque quem responde é o nosso script; assim o aparelho não abre a lista dele junto. */
+@media (pointer: coarse) { .sm-ready select:not([data-native], [multiple], [size]) { pointer-events: none; } }
+@keyframes sm-drop { from { opacity: 0; } }
+@keyframes sm-fade { from { opacity: 0; } }
+@keyframes sm-rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .sm-root, .sm-panel { animation: none !important; } }

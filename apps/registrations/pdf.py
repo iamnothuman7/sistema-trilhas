@@ -124,7 +124,7 @@ def build_registration_pdf(reg, *, generated_at=None):
         ("EQUIPE", reg.team_name or reg.person.team_name or "Não informada"),
         ("CAMISETA", (reg.shirt_size or "Não informada") + (" · " + reg.get_vehicle_type_display() if reg.vehicle_type else "")),
         ("EVENTO", f"{starts:%d/%m/%Y %H:%M} a {ends:%d/%m/%Y %H:%M}"),
-        ("LOCAL", reg.event.venue or "A confirmar pela organização"),
+        ("LOCAL", f"{reg.event.venue}, {reg.event.city}/{reg.event.state}" if reg.event.venue else "A confirmar pela organização"),
         ("SITUAÇÃO", "CONFIRMADO (Apto para Retirada de Kit)" if state["qr_available"] else "Aguardando Confirmação"),
     ]
     from apps.events.models_raffles import RaffleTicket

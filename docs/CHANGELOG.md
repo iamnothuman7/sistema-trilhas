@@ -6,6 +6,18 @@ Histórico do Sistema Trilhas montado a partir do `git log` do repositório, agr
 
 ---
 
+## 22/12/2026
+
+- **Inscrição manual: "Reservado — recebe depois, sem prazo"**: guarda a vaga e a camiseta até a equipe confirmar o recebimento ou remover a reserva. Aparece como "a receber" e só entra no caixa na confirmação. Pix ou cartão cancelado ou recusado não impede receber depois no balcão.
+- **Listas de seleção personalizadas** em todo o site e na gestão: no celular a lista sobe do rodapé com opções grandes; no computador abre junto do campo. Listas longas têm busca, e as sugestões de cidade, equipe e patrocinador usam o mesmo visual.
+- **Link de pagamento na inscrição manual**: nova opção "Enviar link de pagamento", com botão de WhatsApp e mensagem pronta na ficha. A vaga fica guardada sem prazo; o link abre quantas vezes for preciso até o pagamento e pode ser trocado ou cancelado. Pix vencido é consultado no Mercado Pago antes de liberar outra cobrança.
+- **Veículo na inscrição manual**: o campo existia no cadastro, mas não aparecia na tela. Agora é obrigatório e aparece na ficha e na lista. Inscrições antigas sem veículo mostram "Não informado" e podem ser corrigidas em *Editar cadastro*. O estado virou lista e a cidade tem sugestões.
+- **Correção do botão do link**: o acesso enviado pela organização respondia "Proibido (403)" no navegador por causa da política de privacidade da página (`Referrer-Policy`).
+- **Foto com moldura guardada na ficha**: ao baixar a arte (piloto) ou tocar em "Salvar na ficha" (equipe), a cópia já emoldurada aparece na ficha da inscrição. Fica em `private-media`, só para quem acessa inscrições.
+- **Lista de inscrições**: Ver ficha, editar e cancelar na mesma linha e com a mesma altura.
+- **Local do evento corrigido** para Estacionamento do Mix Mateus, Tianguá/CE. O comprovante passa a mostrar também a cidade.
+- **Comprovante com o nome do piloto**: o arquivo baixado passa a se chamar, por exemplo, `comprovante-Joao-da-Silva-inscricao-27.pdf`; o cartão em imagem segue o mesmo padrão.
+
 ## 21/12/2026
 
 - **Inscrição manual: patrocinador, foto com moldura e e-mail opcional**:

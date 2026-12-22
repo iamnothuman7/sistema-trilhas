@@ -92,6 +92,10 @@ Para achar o código do pedido de alguém: *Inscrições*, busque pelo nome ou C
 
 **Sem e-mail?** Deixe o campo em branco. O piloto entra no site com o CPF e o código do pedido, que está no comprovante.
 
+**Enviar o link de pagamento:** em *Situação do pagamento*, deixe **Enviar link de pagamento**, salve e toque em **Enviar pelo WhatsApp** na ficha. O piloto paga com Pix ou cartão e a inscrição é confirmada sozinha. A vaga não vence; para desistir, remova a reserva.
+
+**Piloto que vai pagar depois:** em *Situação do pagamento*, escolha **Reservado — recebe depois, sem prazo**. A vaga fica guardada e não vence. Quando ele pagar, abra a ficha e use **Confirmar valor recebido**. Se ele desistir, remova a reserva para liberar a vaga.
+
 **Patrocinador que não paga:** em *Situação do pagamento*, escolha **Inscrição de patrocinador (não cobra)** e informe o nome dele. A inscrição já fica confirmada e nada entra no caixa.
 
 **Foto do piloto com a moldura:** use **Cadastrar e criar foto**, ou abra a ficha de um piloto confirmado e toque em **Criar foto com a moldura**. Adicione a foto, ajuste e baixe.

@@ -18,7 +18,7 @@ from apps.operations.models import CheckinRecord, FieldRecord, OccurrenceRecord
 from apps.events.models_raffles import RaffleTicket
 from apps.finance.models import FinancialEntry
 from apps.identity.models import ClaimToken
-from apps.mediaframes.models import GeneratedMontage
+from apps.mediaframes.models import GeneratedMontage, RegistrationArt
 from apps.expeditions.models import RoomAssignment, TransportAssignment
 
 
@@ -142,6 +142,7 @@ def reset_test_registrations(*, event=None, dry_run=False, performed_by=None):
         "room_assignments_deleted": RoomAssignment.objects.filter(registration_id__in=reg_ids).count(),
         "transport_assignments_deleted": TransportAssignment.objects.filter(registration_id__in=reg_ids).count(),
         "montages_unlinked": GeneratedMontage.objects.filter(registration_id__in=reg_ids).count(),
+        "saved_art_deleted": RegistrationArt.objects.filter(registration_id__in=reg_ids).count(),
         "raffle_tickets_deleted": raffle_qs.count(),
         "financial_entries_deleted": FinancialEntry.objects.filter(order_id__in=order_ids).count(),
         "charge_attempts_deleted": ChargeAttempt.objects.filter(order_id__in=order_ids).count(),
@@ -160,6 +161,7 @@ def reset_test_registrations(*, event=None, dry_run=False, performed_by=None):
 
     # 1. Unlink montages
     GeneratedMontage.objects.filter(registration_id__in=reg_ids).update(registration=None)
+    RegistrationArt.objects.filter(registration_id__in=reg_ids).delete()
 
     # 2. Operations & Field Records
     CheckinRecord.objects.filter(registration_id__in=reg_ids).delete()
